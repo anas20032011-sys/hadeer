@@ -575,7 +575,7 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
       <svg class="logo-mark" role="img" aria-label="شعار حاضر"><use href="#logo-mark"/></svg>
       <div>
         <svg class="logo-word" role="img" aria-label="حاضر"><use href="#logo-word"/></svg>
-        <div class="tag">جاهزية للإشراف العام</div>
+        <div class="tag" id="orgTag">جاهزية للإشراف العام</div>
       </div>
     </div>
     <nav class="sb-nav">
@@ -598,6 +598,7 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
         <div class="sb-label">النظام</div>
         <button class="nav-item sysadmin-only" data-tab="manage" style="display:none;"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span class="lbl">إدارة المشرفين</span></button>
         <button class="nav-item sysadmin-only" data-tab="accounts" style="display:none;"><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg><span class="lbl">الحسابات</span></button>
+        <button class="nav-item owner-only" data-tab="platform" style="display:none;"><svg class="ic" aria-hidden="true"><use href="#i-building-2"/></svg><span class="lbl">المنصة والجهات</span></button>
       </div>
     </nav>
     <div class="sb-foot">
@@ -701,7 +702,8 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
           <div class="cc-top"><svg class="logo-mark" role="img" aria-label="شعار حاضر"><use href="#logo-mark"/></svg><span>تسجيل الحضور والانصراف</span></div>
           <div class="clock" id="liveClock">--:--</div>
           <div class="today" id="liveDate">—</div>
-          <input type="password" id="checkinPin" class="pin-input" placeholder="أدخل رمزك السري" maxlength="4" inputmode="numeric" autocomplete="off">
+          <div class="pin-tag" id="checkinOrg" style="display:none; margin:0 auto 10px;"></div>
+          <input type="password" id="checkinPin" class="pin-input" placeholder="أدخل رمزك السري" maxlength="8" inputmode="numeric" autocomplete="off">
           <button class="primary-btn lg" id="checkinBtn">تسجيل</button>
           <div id="checkinResult"></div>
           <div class="note">أدخل رمزك السري ثم اضغط «تسجيل» — يظهر اسمك تلقائيًا مع وقت التسجيل. الرمز يضيفه لك المسؤول.</div>
@@ -782,7 +784,7 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
     <div class="card checkin-box" id="meLogin">
       <div style="font-weight:900; font-size:16px; margin-bottom:6px;">سجلي وطلباتي</div>
       <div class="note" style="margin:0 0 14px;">أدخل رمزك السري لعرض حضورك وتقديم طلب إجازة أو استئذان.</div>
-      <input type="password" id="mePin" class="pin-input" placeholder="رمزك السري" maxlength="4" inputmode="numeric" autocomplete="off">
+      <input type="password" id="mePin" class="pin-input" placeholder="رمزك السري" maxlength="8" inputmode="numeric" autocomplete="off">
       <button class="primary-btn lg" id="meEnterBtn">عرض سجلي</button>
       <div id="meLoginResult"></div>
     </div>
@@ -887,12 +889,43 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
   </section>
 
   <!-- ACCOUNTS -->
+  <section id="platform">
+    <div class="card" id="migrateCard" style="display:none;">
+      <div class="block-title" style="font-size:14px; font-weight:800; margin-bottom:8px;">ترحيل بيانات النظام القديم</div>
+      <div class="note" style="margin-top:0;">تُنقل المشرفون والسجلات والطلبات والإعدادات من النظام القديم إلى أول جهة، وتبقى النسخة القديمة كما هي للرجوع إليها. تُعطى حسابات الإدارة القديمة دعوات تُفعَّل عند دخولها.</div>
+      <div class="add-row">
+        <input type="text" id="migSlug" placeholder="معرّف الجهة بالإنجليزية (مثال: main)" style="direction:ltr; text-align:left; max-width:240px;">
+        <input type="text" id="migName" placeholder="اسم الجهة (مثال: جمعية تحفيظ ...)">
+        <button id="migBtn">بدء الترحيل</button>
+      </div>
+      <div id="migResult"></div>
+    </div>
+    <div class="card">
+      <div class="block-title" style="font-size:14px; font-weight:800; margin-bottom:8px;">إضافة جهة جديدة (جمعية أو حلقة)</div>
+      <div class="add-row">
+        <input type="text" id="orgSlug" placeholder="المعرّف بالإنجليزية (حروف صغيرة وأرقام و -)" style="direction:ltr; text-align:left; max-width:260px;">
+        <input type="text" id="orgName" placeholder="اسم الجهة">
+      </div>
+      <div class="add-row">
+        <input type="email" id="orgAdminEmail" placeholder="بريد مدير الجهة" style="direction:ltr; text-align:left;">
+        <input type="text" id="orgAdminPass" placeholder="كلمة مرور مؤقتة (٨ أحرف فأكثر)" style="direction:ltr; text-align:left; max-width:240px;">
+        <input type="text" id="orgDays" placeholder="مدة الاشتراك بالأيام (فارغ = مفتوح)" inputmode="numeric" style="max-width:240px;">
+        <button id="orgCreateBtn">إنشاء الجهة</button>
+      </div>
+      <div class="note">لكل جهة رابط تحضير خاص بها، ولا ترى أي جهة بيانات غيرها. عند انتهاء الاشتراك يتوقف التحضير، ويبقى للإدارة الاطلاع والتصدير.</div>
+    </div>
+    <div class="card">
+      <div class="block-title" style="font-size:14px; font-weight:800; margin-bottom:8px;">الجهات</div>
+      <div id="orgList"></div>
+    </div>
+  </section>
+
   <section id="accounts">
     <div class="card">
       <div class="block-title" style="font-size:13px; font-weight:700; color:var(--ink-soft); margin-bottom:10px;">إضافة حساب جديد</div>
       <div class="add-row">
         <input type="email" id="newAccEmail" placeholder="البريد الإلكتروني" style="direction:ltr; text-align:left;">
-        <input type="text" id="newAccPass" placeholder="كلمة المرور (٦ أحرف فأكثر)" style="direction:ltr; text-align:left; max-width:220px;">
+        <input type="text" id="newAccPass" placeholder="كلمة المرور (٨ أحرف فأكثر)" style="direction:ltr; text-align:left; max-width:220px;">
         <select id="newAccRole">
           <option value="monitor">مشرف متابعة</option>
           <option value="admin">مدير النظام</option>
@@ -951,7 +984,7 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
       </div>
       <div class="add-row">
         <input type="text" id="newSupName" placeholder="اسم المشرف الجديد">
-        <input type="text" id="newSupPin" placeholder="رمز سري (٤ أرقام)" maxlength="4" inputmode="numeric" style="max-width:160px;">
+        <input type="text" id="newSupPin" placeholder="رمز سري (٦ أرقام مستحسن)" maxlength="8" inputmode="numeric" style="max-width:160px;">
         <button id="addSupBtn">إضافة</button>
       </div>
       <div id="manageList"></div>
@@ -3319,17 +3352,20 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
+try{ db.enablePersistence({ synchronizeTabs:true }).catch(() => {}); }catch(e){}
 const auth = firebase.auth();
-const docRef = db.collection('hadeer').doc('appData');
+const FV = firebase.firestore.FieldValue;
 let isAdmin = false;
 let currentRole = null;
 let pendingLoginMsg = '';
+let isOwner = false;
 const ROLE_LABELS = { admin:'مدير النظام', monitor:'مشرف متابعة' };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ic = (n, cls) => '<svg class="ic' + (cls ? ' ' + cls : '') + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 const statCard = (tone, icon, n, label, sub) => '<div class="stat-card tone-' + tone + '"><div class="stat-ic">' + ic(icon) + '</div><div><div class="n">' + n + '</div><div class="l">' + label + '</div>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + '</div></div>';
 
-let state = { supervisors: [], records: {}, settings: { startTime: '08:00', endTime: '14:00', grace: 15, lateAlert: 3, geo: { enabled:false, lat:null, lng:null, radius:150 }, workDays: [0,1,2,3,4] } };
+const DEFAULT_SETTINGS = () => ({ startTime:'08:00', endTime:'14:00', grace:15, lateAlert:3, geo:{ enabled:false, lat:null, lng:null, radius:150 }, workDays:[0,1,2,3,4] });
+let state = { supervisors: [], records: {}, settings: DEFAULT_SETTINGS() };
 let currentDate = new Date();
 let currentMonth = new Date();
 
@@ -3344,36 +3380,304 @@ function showToast(msg){
   setTimeout(()=>t.classList.remove('show'), 1500);
 }
 
-async function loadState(){
-  try{
-    const snap = await docRef.get();
-    if(snap.exists){
-      const loaded = snap.data();
-      state = Object.assign({ supervisors:[], records:{}, settings:{} }, loaded);
-      state.settings = Object.assign({ startTime:'08:00', endTime:'14:00', grace:15, lateAlert:3, geo:{ enabled:false, lat:null, lng:null, radius:150 }, workDays:[0,1,2,3,4] }, state.settings || {});
+// ================= طبقة البيانات (الإصدار ٢) =================
+// كل جهة (جمعية أو حلقة) لها مساحة مستقلة: orgs/{org}
+// - sups: أسماء المشرفين (المعرّف عشوائي وسري)        - supPins: الرموز (للمدير فقط)
+// - pins: فهرس الرمز المشفّر SHA-256 → معرّف المشرف    - recs: وثيقة لكل مشرف في كل يوم
+// - days: الأيام المغلقة   - reqs: الطلبات   - staffNotifs: إشعارات الإدارة
+// تبقى الواجهة تعمل على نفس شكل state القديم، ويُحفظ الفرق فقط في وثائق صغيرة.
+const WINDOW_DAYS = 35;
+const URL_ORG = (() => { try{ const o = new URLSearchParams(location.search).get('o'); return o && /^[a-z0-9-]{3,30}$/.test(o) ? o : null; }catch(e){ return null; } })();
+const isDateStr = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
+const REC_SUFFIX = { st:'', in:'time', out:'outtime', perm:'perm', edit:'edit' };
+const REC_KEYS = Object.keys(REC_SUFFIX);
+const cleanName = v => String(v || '').replace(/[<>&"']/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+const cleanText = (v, n) => String(v || '').replace(/[<>]/g, '').trim().slice(0, n);
+const timeOf = d => d.toLocaleTimeString('ar-SA', { hour:'2-digit', minute:'2-digit' });
+const tzNow = () => Math.max(-720, Math.min(840, Math.round(-new Date().getTimezoneOffset()) || 0)); // || 0 يمنع ‎-0 الذي يُخزَّن كرقم عشري
+const newId = () => db.collection('_').doc().id;
+const addDays = (dateStr, n) => { const d = new Date(dateStr + 'T00:00:00'); d.setDate(d.getDate() + n); return fmtDate(d); };
+async function sha256hex(text){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const pinKey = (org, pin) => sha256hex(org + ':' + pin);
+
+let ORG = null, orgRef = null, orgInfo = null, orgMode = '', orgLoaded = false, defaultOrg = null;
+let recDocs = new Map(), dayDocs = new Set(), supDocs = new Map(), pinDocs = new Map(), pubSups = new Map();
+let loadedFrom = null, unsubs = [], rebuildT = null;
+let synced = { recs:{}, days:new Set(), sups:{}, settings:'' };
+
+function settingsFromOrg(o){
+  const st = Object.assign(DEFAULT_SETTINGS(), (o && o.s) || {});
+  st.geo = Object.assign({ enabled:false, lat:null, lng:null, radius:150 }, st.geo || {});
+  return st;
+}
+function normSettings(src){
+  const c = JSON.parse(JSON.stringify(Object.assign(DEFAULT_SETTINGS(), src || {})));
+  c.startMin = Math.round(timeToMin(c.startTime || '08:00')) || 0;
+  c.endMin = Math.round(timeToMin(c.endTime || '14:00')) || 0;
+  c.grace = Math.max(0, Math.min(600, Math.round(Number(c.grace) || 0))) || 0;
+  c.lateAlert = Math.max(1, Math.round(Number(c.lateAlert) || 3));
+  c.tz = tzNow();
+  c.workDays = (c.workDays || []).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6);
+  return c;
+}
+// حقول العرض من وثيقة السجل: وقت التسجيل بالرمز يُؤخذ من ختم خادم Firebase
+function recFields(d){
+  const f = {};
+  REC_KEYS.forEach(k => { if(d[k] !== undefined && d[k] !== null && d[k] !== '') f[k] = d[k]; });
+  if(!d.edit){
+    if(d.inAt && d.inAt.toDate) f.in = timeOf(d.inAt.toDate());
+    if(d.outAt && d.outAt.toDate) f.out = timeOf(d.outAt.toDate());
+  }
+  return f;
+}
+function recsFromState(){
+  const recs = {}, days = new Set();
+  Object.keys(state.records).forEach(k => {
+    const v = state.records[k];
+    if(v === undefined || v === null || v === '' || v === false) return;
+    const p = k.split(':');
+    if(isDateStr(p[0])){ if(p[1] === 'autoClosed') days.add(p[0]); return; }
+    if(p.length > 3 || !isDateStr(p[1])) return;
+    const field = REC_KEYS.find(x => REC_SUFFIX[x] === (p[2] || ''));
+    if(!field) return;
+    const id = p[1] + '_' + p[0];
+    (recs[id] = recs[id] || {})[field] = v;
+  });
+  return { recs, days };
+}
+function rebuildState(){
+  const records = {};
+  recDocs.forEach(d => {
+    if(!d || !d.supId || !d.date) return;
+    const f = recFields(d), key = d.supId + ':' + d.date;
+    Object.keys(f).forEach(k => { records[key + (REC_SUFFIX[k] ? ':' + REC_SUFFIX[k] : '')] = f[k]; });
+  });
+  dayDocs.forEach(d => { records[d + ':autoClosed'] = true; });
+  state.records = records;
+  if(orgMode === 'staff'){
+    state.supervisors = Array.from(supDocs.entries())
+      .map(([id, x]) => ({ id, name:cleanName(x.name), pin:(pinDocs.get(id) || {}).pin, createdAt:x.createdAt || '' }))
+      .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '') || a.name.localeCompare(b.name, 'ar'));
+  } else {
+    state.supervisors = Array.from(pubSups.entries()).map(([id, x]) => ({ id, name:cleanName(x.name) }));
+  }
+  const cur = recsFromState();
+  synced.recs = cur.recs; synced.days = cur.days;
+  synced.sups = {}; state.supervisors.forEach(x => { synced.sups[x.id] = { name:x.name, pin:x.pin }; });
+  synced.settings = JSON.stringify(state.settings);
+}
+function scheduleRender(){
+  clearTimeout(rebuildT);
+  rebuildT = setTimeout(() => { rebuildState(); renderOrgHeader(); renderAll(); }, 30);
+}
+
+// حفظ الفرق فقط (للإدارة). كل عملية حفظ تنتظر السابقة حتى لا تتداخل
+let saveChain = Promise.resolve();
+function saveState(){ saveChain = saveChain.then(doSave, doSave); return saveChain; }
+async function doSave(){
+  if(orgMode !== 'staff' || !orgRef) return;
+  const ops = [];
+  const cur = recsFromState();
+  const touched = [];
+  new Set([...Object.keys(cur.recs), ...Object.keys(synced.recs)]).forEach(id => {
+    const a = synced.recs[id] || {}, b = cur.recs[id] || {};
+    const ref = orgRef.collection('recs').doc(id);
+    const cut = id.indexOf('_'), date = id.slice(0, cut), supId = id.slice(cut + 1);
+    if(!Object.keys(b).length){
+      if(Object.keys(a).length || recDocs.has(id)){ ops.push(['delete', ref]); touched.push([id, null]); }
+      return;
     }
-  }catch(e){
-    showToast('تعذر الاتصال بقاعدة البيانات');
-  }
-  renderAll();
-}
+    const upd = {}; let changed = false;
+    REC_KEYS.forEach(k => { if(b[k] !== a[k]){ changed = true; upd[k] = b[k] === undefined ? FV.delete() : b[k]; } });
+    if(!changed) return;
+    if('in' in upd){ upd.inAt = FV.delete(); upd.src = FV.delete(); }
+    if('out' in upd) upd.outAt = FV.delete();
+    ops.push(['set', ref, Object.assign({ supId, date }, upd), { merge:true }]);
+    touched.push([id, Object.assign({ supId, date }, b)]);
+  });
+  cur.days.forEach(d => { if(!synced.days.has(d)) ops.push(['set', orgRef.collection('days').doc(d), { autoClosed:true }]); });
+  synced.days.forEach(d => { if(!cur.days.has(d)) ops.push(['delete', orgRef.collection('days').doc(d)]); });
 
-async function saveState(){
+  if(currentRole === 'admin'){
+    const now = new Set(state.supervisors.map(x => x.id));
+    for(const id of Object.keys(synced.sups)){
+      if(now.has(id)) continue;
+      const o = synced.sups[id];
+      if(o.pin) ops.unshift(['delete', orgRef.collection('pins').doc(await pinKey(ORG, o.pin))]);
+      ops.push(['delete', orgRef.collection('supPins').doc(id)]);
+      ops.push(['delete', orgRef.collection('sups').doc(id)]);
+    }
+    for(const x of state.supervisors){
+      const o = synced.sups[x.id];
+      if(!o){
+        ops.push(['set', orgRef.collection('sups').doc(x.id), { name:cleanName(x.name), createdAt:x.createdAt || new Date().toISOString() }]);
+        if(x.pin){
+          ops.push(['set', orgRef.collection('supPins').doc(x.id), { pin:x.pin }]);
+          ops.push(['set', orgRef.collection('pins').doc(await pinKey(ORG, x.pin)), { supId:x.id }]);
+        }
+        continue;
+      }
+      if(o.name !== x.name) ops.push(['set', orgRef.collection('sups').doc(x.id), { name:cleanName(x.name) }, { merge:true }]);
+      if(x.pin && o.pin !== x.pin){
+        if(o.pin) ops.unshift(['delete', orgRef.collection('pins').doc(await pinKey(ORG, o.pin))]);
+        ops.push(['set', orgRef.collection('supPins').doc(x.id), { pin:x.pin }]);
+        ops.push(['set', orgRef.collection('pins').doc(await pinKey(ORG, x.pin)), { supId:x.id }]);
+      }
+    }
+  }
+  const sj = JSON.stringify(state.settings);
+  if(sj !== synced.settings) ops.push(['update', orgRef, { s:normSettings(state.settings) }]);
+  if(!ops.length) return;
+
+  // تحديث متفائل حتى لا يُعاد إرسال نفس التغيير
+  touched.forEach(([id, d]) => { if(d) recDocs.set(id, Object.assign({}, d)); else recDocs.delete(id); });
+  synced.recs = cur.recs; synced.days = cur.days;
+  synced.sups = {}; state.supervisors.forEach(x => { synced.sups[x.id] = { name:x.name, pin:x.pin }; });
+  synced.settings = sj;
   try{
-    await docRef.set(state);
+    await commitOps(ops);
   }catch(e){
-    showToast('تعذر الحفظ، تحقق من الاتصال بالإنترنت');
+    console.error(e);
+    showToast(e && e.code === 'permission-denied' ? 'ليست لديك صلاحية لهذا التعديل' : 'تعذّر الحفظ، تحقق من الاتصال بالإنترنت');
+    scheduleRender();
+  }
+}
+async function commitOps(ops){
+  for(let i = 0; i < ops.length; i += 400){
+    const b = db.batch();
+    ops.slice(i, i + 400).forEach(([t, ref, data, opt]) => {
+      if(t === 'delete') b.delete(ref);
+      else if(t === 'update') b.update(ref, data);
+      else b.set(ref, data, opt || {});
+    });
+    await b.commit();
   }
 }
 
-// مزامنة فورية: أي تغيير من جهاز آخر ينعكس هنا تلقائيًا
-docRef.onSnapshot(snap => {
-  if(!snap.exists) return;
-  const loaded = snap.data();
-  state = Object.assign({ supervisors:[], records:{}, settings:{} }, loaded);
-  state.settings = Object.assign({ startTime:'08:00', endTime:'14:00', grace:15, lateAlert:3, geo:{ enabled:false, lat:null, lng:null, radius:150 }, workDays:[0,1,2,3,4] }, state.settings || {});
-  renderAll();
-}, err => console.error(err));
+// ---------- ربط الصفحة بجهة ----------
+async function initOrg(){
+  if(URL_ORG) return URL_ORG;
+  try{ const o = localStorage.getItem('hadeer-org'); if(o) return o; }catch(e){}
+  try{ const m = await db.collection('meta').doc('public').get(); if(m.exists) defaultOrg = m.data().defaultOrg || null; }catch(e){}
+  return defaultOrg;
+}
+const orgReady = initOrg();
+function publicOrg(){
+  if(URL_ORG) return URL_ORG;
+  try{ const o = localStorage.getItem('hadeer-org'); if(o) return o; }catch(e){}
+  return defaultOrg;
+}
+function detachAll(){ unsubs.forEach(u => { try{ u(); }catch(e){} }); unsubs = []; }
+function attachOrg(org, mode){
+  if(ORG === org && orgMode === mode) return;
+  detachAll();
+  if(meReqUnsub){ meReqUnsub(); meReqUnsub = null; }
+  recDocs = new Map(); dayDocs = new Set(); supDocs = new Map(); pinDocs = new Map();
+  if(ORG !== org) pubSups = new Map();
+  requests = []; loadedFrom = null; nPruned = false; nIdent = '__reset__';
+  ORG = org || null; orgMode = mode; orgRef = ORG ? db.collection('orgs').doc(ORG) : null; orgInfo = null; orgLoaded = false;
+  if(!orgRef){ orgLoaded = true; scheduleRender(); return; }
+  try{ localStorage.setItem('hadeer-org', ORG); }catch(e){}
+  const errH = err => { console.error(err); if(err && err.code === 'permission-denied') showToast('تعذّر تحميل البيانات: تأكد من نشر قواعد Firestore الجديدة'); };
+  unsubs.push(orgRef.onSnapshot(x => {
+    orgInfo = x.exists ? x.data() : null; orgLoaded = true;
+    state.settings = settingsFromOrg(orgInfo);
+    scheduleRender();
+  }, err => { orgLoaded = true; errH(err); scheduleRender(); }));
+  if(mode === 'staff'){
+    const since = addDays(fmtDate(new Date()), -WINDOW_DAYS);
+    loadedFrom = since;
+    unsubs.push(orgRef.collection('sups').onSnapshot(x => { supDocs = new Map(x.docs.map(d => [d.id, d.data()])); scheduleRender(); }, errH));
+    if(currentRole === 'admin') unsubs.push(orgRef.collection('supPins').onSnapshot(x => { pinDocs = new Map(x.docs.map(d => [d.id, d.data()])); scheduleRender(); }, errH));
+    unsubs.push(orgRef.collection('recs').where('date', '>=', since).onSnapshot(x => {
+      x.docChanges().forEach(ch => { if(ch.type === 'removed') recDocs.delete(ch.doc.id); else recDocs.set(ch.doc.id, ch.doc.data()); });
+      scheduleRender();
+    }, errH));
+    unsubs.push(orgRef.collection('days').where(firebase.firestore.FieldPath.documentId(), '>=', since).onSnapshot(x => { dayDocs = new Set(x.docs.map(d => d.id)); scheduleRender(); }, errH));
+    unsubs.push(orgRef.collection('reqs').orderBy('createdAt', 'desc').limit(150).onSnapshot(x => {
+      requests = x.docs.map(d => Object.assign({ id:d.id }, d.data())); requestsError = false; renderRequestsAll();
+    }, err => { console.error(err); requestsError = true; renderRequestsAll(); }));
+  } else {
+    const p = arrPref();
+    if(p && p.on && p.supId) loadPubSup(p.supId);
+    if(meSup) attachMeReqs();
+  }
+  scheduleRender();
+}
+async function loadPubSup(id){
+  if(!orgRef || !id) return null;
+  try{
+    const x = await orgRef.collection('sups').doc(id).get();
+    if(!x.exists) return null;
+    pubSups.set(id, { name:cleanName(x.data().name) });
+    scheduleRender();
+    return { id, name:cleanName(x.data().name) };
+  }catch(e){ return null; }
+}
+// تحميل سجلات أقدم من النافذة المحمّلة (للتقارير)
+async function ensureRange(startStr){
+  if(orgMode !== 'staff' || !orgRef || !loadedFrom || !isDateStr(startStr) || startStr >= loadedFrom) return;
+  try{
+    const x = await orgRef.collection('recs').where('date', '>=', startStr).where('date', '<', loadedFrom).get();
+    x.docs.forEach(d => recDocs.set(d.id, d.data()));
+    const dd = await orgRef.collection('days').where(firebase.firestore.FieldPath.documentId(), '>=', startStr).where(firebase.firestore.FieldPath.documentId(), '<', loadedFrom).get();
+    dd.docs.forEach(d => dayDocs.add(d.id));
+    loadedFrom = startStr;
+    rebuildState();
+  }catch(e){ console.error(e); showToast('تعذّر تحميل السجلات القديمة'); }
+}
+async function ensurePeriod(){
+  const g = getGregorianFromHijriInputs('start');
+  if(g) await ensureRange(fmtDate(g));
+}
+function orgStatus(){
+  if(!ORG) return 'none';
+  if(!orgLoaded) return 'loading';
+  if(!orgInfo) return 'none';
+  if(orgInfo.active !== true) return 'off';
+  if(orgInfo.expiresAt && orgInfo.expiresAt.toDate && orgInfo.expiresAt.toDate() < new Date()) return 'off';
+  return 'ok';
+}
+function renderOrgHeader(){
+  const name = orgInfo && orgInfo.name ? orgInfo.name : '';
+  const tag = $('#orgTag'); if(tag) tag.textContent = name || 'جاهزية للإشراف العام';
+  const co = $('#checkinOrg'); if(co){ co.textContent = name; co.style.display = name ? '' : 'none'; }
+}
+
+// ---------- الرمز السري: بحث آمن + حد للمحاولات الخاطئة ----------
+async function resolvePin(pin){
+  const p = await orgRef.collection('pins').doc(await pinKey(ORG, pin)).get();
+  if(!p.exists) return null;
+  const supId = p.data().supId;
+  if(state.supervisors.some(x => x.id === supId) && orgMode === 'staff'){
+    return { id:supId, name:state.supervisors.find(x => x.id === supId).name };
+  }
+  const x = await orgRef.collection('sups').doc(supId).get();
+  if(!x.exists) return null;
+  pubSups.set(supId, { name:cleanName(x.data().name) });
+  return { id:supId, name:cleanName(x.data().name) };
+}
+const PIN_LOCK_KEY = 'hadeer-pin-fails';
+function pinLockMsg(){
+  try{
+    const f = JSON.parse(localStorage.getItem(PIN_LOCK_KEY) || '{}');
+    if(f.until && Date.now() < f.until) return 'محاولات خاطئة كثيرة. انتظر ' + Math.ceil((f.until - Date.now()) / 60000) + ' دقيقة ثم أعد المحاولة';
+  }catch(e){}
+  return '';
+}
+function pinFail(){
+  let f = {};
+  try{ f = JSON.parse(localStorage.getItem(PIN_LOCK_KEY) || '{}'); }catch(e){}
+  if(!f.t || Date.now() - f.t > 10 * 60000) f = { n:0, t:Date.now() };
+  f.n++;
+  if(f.n >= 5) f = { until:Date.now() + 5 * 60000 };
+  try{ localStorage.setItem(PIN_LOCK_KEY, JSON.stringify(f)); }catch(e){}
+}
+function pinOk(){ try{ localStorage.removeItem(PIN_LOCK_KEY); }catch(e){} }
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code:'timeout' }), ms))]);
 
 function initials(name){
   const parts = name.trim().split(' ');
@@ -3430,6 +3734,8 @@ function closeDay(dateStr){
 
 // يعمل تلقائيًا عند تجاوز وقت الخروج المعتمد، طالما حد فاتح الموقع (بدون خادم خلفي)
 function runEndOfDayAutoProcessing(){
+  // يحتاج صلاحية الإدارة: يعمل عندما يكون جهاز مدير أو مشرف متابعة مفتوحًا
+  if(orgMode !== 'staff' || orgStatus() !== 'ok') return;
   if(!state.supervisors || state.supervisors.length === 0) return;
   const now = new Date();
   const workDays = (state.settings.workDays && state.settings.workDays.length) ? state.settings.workDays : [0,1,2,3,4];
@@ -3446,14 +3752,22 @@ function runEndOfDayAutoProcessing(){
 }
 
 function updateCheckinAvailability(){
+  const box = $('#checkinResult');
+  const os = orgStatus();
   const workDays = (state.settings.workDays && state.settings.workDays.length) ? state.settings.workDays : [0,1,2,3,4];
   const isOffDay = !workDays.includes(new Date().getDay());
-  $('#checkinPin').disabled = isOffDay;
-  $('#checkinBtn').disabled = isOffDay;
-  if(isOffDay){
-    $('#checkinResult').innerHTML = '<div class="checkin-result info">اليوم إجازة أسبوعية، ما يمكن تسجيل الحضور</div>';
-  } else if($('#checkinResult').textContent.includes('إجازة أسبوعية')){
-    $('#checkinResult').innerHTML = '';
+  let msg = '';
+  if(os === 'loading') msg = 'جارٍ التحميل...';
+  else if(os === 'none') msg = 'رابط التحضير غير مكتمل. امسح باركود جهتك أو اطلب الرابط من الإدارة';
+  else if(os === 'off') msg = 'اشتراك الجهة متوقف حاليًا، تواصل مع إدارة الجهة';
+  else if(isOffDay) msg = 'اليوم إجازة أسبوعية، ما يمكن تسجيل الحضور';
+  $('#checkinPin').disabled = !!msg;
+  $('#checkinBtn').disabled = !!msg;
+  if(msg){
+    box.innerHTML = '<div class="checkin-result info">' + msg + '</div>';
+    box.dataset.sys = '1';
+  } else if(box.dataset.sys === '1'){
+    box.innerHTML = ''; box.dataset.sys = '';
   }
 }
 
@@ -3462,86 +3776,101 @@ $('#checkinPin').addEventListener('keydown', e => { if(e.key === 'Enter') $('#ch
 async function doCheckin(){
   const pin = $('#checkinPin').value.trim();
   const resultBox = $('#checkinResult');
+  resultBox.dataset.sys = '';
+  const show = (cls, msg) => { resultBox.innerHTML = '<div class="checkin-result ' + cls + '">' + msg + '</div>'; };
 
   const now = new Date();
-  const dow = now.getDay();
   const workDays = (state.settings.workDays && state.settings.workDays.length) ? state.settings.workDays : [0,1,2,3,4];
-  if(!workDays.includes(dow)){
-    resultBox.innerHTML = '<div class="checkin-result info">اليوم إجازة أسبوعية، ما يمكن تسجيل الحضور</div>';
-    return;
-  }
+  if(orgStatus() !== 'ok'){ updateCheckinAvailability(); return; }
+  if(!workDays.includes(now.getDay())){ show('info', 'اليوم إجازة أسبوعية، ما يمكن تسجيل الحضور'); return; }
+  if(!/^\d{4,8}$/.test(pin)){ show('err', 'أدخل رمزك السري (من ٤ إلى ٨ أرقام)'); return; }
+  const lock = pinLockMsg();
+  if(lock){ show('err', lock); return; }
 
-  if(!/^\d{4}$/.test(pin)){
-    resultBox.innerHTML = '<div class="checkin-result err">أدخل رمزك السري المكوّن من ٤ أرقام</div>';
-    return;
-  }
-  const sup = state.supervisors.find(s => s.pin === pin);
-  if(!sup){
-    resultBox.innerHTML = '<div class="checkin-result err">الرمز غير صحيح</div>';
-    return;
-  }
+  show('info', 'جارٍ التحقق...');
+  let sup;
+  try{ sup = await withTimeout(resolvePin(pin), 15000); }
+  catch(e){ show('err', 'تعذّر الاتصال، تأكد من الإنترنت وأعد المحاولة'); return; }
+  if(!sup){ pinFail(); show('err', 'الرمز غير صحيح'); return; }
+  pinOk();
+  const name = esc(sup.name);
 
   const dateStr = fmtDate(now);
-  const key = sup.id + ':' + dateStr;
-  const hasIn = !!state.records[key + ':time'];
-  const hasOut = !!state.records[key + ':outtime'];
+  const ref = orgRef.collection('recs').doc(dateStr + '_' + sup.id);
+  let snap;
+  try{ snap = await withTimeout(ref.get(), 15000); }
+  catch(e){ show('err', 'تعذّر الاتصال، تأكد من الإنترنت وأعد المحاولة'); return; }
+  const d = snap.exists ? snap.data() : {};
+  const hasIn = !!d.in, hasOut = !!d.out;
 
   if(hasIn && hasOut){
-    resultBox.innerHTML = `<div class="checkin-result info">حيّاك ${sup.name} — تم تسجيل حضورك وخروجك اليوم مسبقًا</div>`;
+    show('info', `حيّاك ${name} — تم تسجيل حضورك وخروجك اليوم مسبقًا`);
     $('#checkinPin').value = '';
     return;
   }
 
   if(!hasIn){
-    // تسجيل الحضور: تحديد الحالة بناءً على وقت بداية الدوام + مهلة السماح
     const [sh, sm] = (state.settings.startTime || '08:00').split(':').map(Number);
     const startMinutes = sh * 60 + sm;
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
     const grace = Number(state.settings.grace) || 0;
     const earliestAllowed = startMinutes - 15;
-
     if(nowMinutes < earliestAllowed){
       const earliestH = String(Math.floor(((earliestAllowed % 1440) + 1440) % 1440 / 60)).padStart(2,'0');
       const earliestM = String(((earliestAllowed % 60) + 60) % 60).padStart(2,'0');
-      resultBox.innerHTML = `<div class="checkin-result info">حيّاك ${sup.name} — التسجيل ما يفتح إلا الساعة ${earliestH}:${earliestM} (قبل بداية الدوام بربع ساعة)</div>`;
+      show('info', `حيّاك ${name} — التسجيل ما يفتح إلا الساعة ${earliestH}:${earliestM} (قبل بداية الدوام بربع ساعة)`);
       return;
     }
+    if(nowMinutes >= timeToMin(state.settings.endTime || '14:00')){ show('info', `حيّاك ${name} — انتهى وقت الدوام لهذا اليوم`); return; }
+    if(d.st === 'excused' || d.st === 'excusedAbsent'){ show('info', `حيّاك ${name} — اليوم مسجّل لك ${statusLabel[d.st]}، راجع الإدارة إذا حضرت`); return; }
 
     const locIn = await checkLocationAllowed(resultBox);
-    if(!locIn.ok){ resultBox.innerHTML = `<div class="checkin-result err">${locIn.msg}</div>`; return; }
+    if(!locIn.ok){ show('err', locIn.msg); return; }
 
-    const status = (nowMinutes > startMinutes + grace) ? 'late' : 'present';
-
-    state.records[key] = status;
-    state.records[key + ':time'] = now.toLocaleTimeString('ar-SA', { hour:'2-digit', minute:'2-digit' });
-    saveState();
-
-    $('#checkinPin').value = '';
-    if(status === 'present'){
-      resultBox.innerHTML = `<div class="checkin-result ok">تم تسجيل حضور ${sup.name} بنجاح، الساعة ${state.records[key + ':time']}</div>`;
-    } else {
-      resultBox.innerHTML = `<div class="checkin-result late">تم تسجيل حضور ${sup.name} متأخرًا، الساعة ${state.records[key + ':time']}</div>`;
+    let status = (nowMinutes > startMinutes + grace) ? 'late' : 'present';
+    const timeStr = timeOf(now);
+    const write = st => snap.exists
+      ? ref.update({ st, in:timeStr, inAt:FV.serverTimestamp(), src:'pin' })
+      : ref.set({ supId:sup.id, date:dateStr, st, in:timeStr, inAt:FV.serverTimestamp(), src:'pin' });
+    show('info', 'جارٍ التسجيل...');
+    try{
+      try{ await withTimeout(write(status), 15000); }
+      catch(e){
+        // ساعة الجهاز قد تختلف عن ساعة الخادم: الخادم هو المرجع في التأخر
+        if(status === 'present' && e && e.code === 'permission-denied'){ status = 'late'; await withTimeout(write(status), 15000); }
+        else throw e;
+      }
+    }catch(e){
+      if(e && e.code === 'timeout') show('late', 'الاتصال ضعيف وقد يتأخر حفظ التسجيل. تأكد لاحقًا من صفحة «سجلي»');
+      else show('err', 'تعذّر تسجيل الحضور الآن. تأكد من ضبط الوقت في جهازك أو راجع الإدارة');
+      return;
     }
-    nOnCheckin(sup, status, state.records[key + ':time'], dateStr);
+    $('#checkinPin').value = '';
+    if(status === 'present') show('ok', `تم تسجيل حضور ${name} بنجاح، الساعة ${timeStr}`);
+    else show('late', `تم تسجيل حضور ${name} متأخرًا، الساعة ${timeStr}`);
+    nOnCheckin(sup, status, timeStr, dateStr);
   } else {
-    // تسجيل الخروج
     const locOut = await checkLocationAllowed(resultBox);
-    if(!locOut.ok){ resultBox.innerHTML = `<div class="checkin-result err">${locOut.msg}</div>`; return; }
+    if(!locOut.ok){ show('err', locOut.msg); return; }
     const nowOut = new Date();
-    state.records[key + ':outtime'] = nowOut.toLocaleTimeString('ar-SA', { hour:'2-digit', minute:'2-digit' });
+    const outStr = timeOf(nowOut);
+    const upd = { out:outStr, outAt:FV.serverTimestamp() };
     let permNote = '';
-    if(state.records[key + ':perm'] && (nowOut.getHours() * 60 + nowOut.getMinutes()) < timeToMin(state.settings.endTime || '14:00')){
-      state.records[key] = 'earlyLeave';
+    if(d.perm && (nowOut.getHours() * 60 + nowOut.getMinutes()) < timeToMin(state.settings.endTime || '14:00') && d.st !== 'earlyLeave'){
+      upd.st = 'earlyLeave';
       permNote = ' — سُجّل استئذانك المعتمد';
     }
-    saveState();
-    nOnCheckout(sup, state.records[key + ':outtime'], dateStr);
+    show('info', 'جارٍ التسجيل...');
+    try{ await withTimeout(ref.update(upd), 15000); }
+    catch(e){
+      if(e && e.code === 'timeout') show('late', 'الاتصال ضعيف وقد يتأخر حفظ التسجيل. تأكد لاحقًا من صفحة «سجلي»');
+      else show('err', 'تعذّر تسجيل الخروج الآن، أعد المحاولة أو راجع الإدارة');
+      return;
+    }
+    nOnCheckout(sup, outStr, dateStr);
     $('#checkinPin').value = '';
-    resultBox.innerHTML = `<div class="checkin-result ok">تم تسجيل خروج ${sup.name}، الساعة ${state.records[key + ':outtime']}${permNote}</div>`;
+    show('ok', `تم تسجيل خروج ${name}، الساعة ${outStr}${permNote}`);
   }
-
-  renderDaily();
-  renderMonthly();
 }
 
 $('#checkinBtn').addEventListener('click', async () => {
@@ -3857,9 +4186,10 @@ $('#heatmapTable').addEventListener('click', e => {
 ['startHDay','startHMonth','startHYear','endHDay','endHMonth','endHYear'].forEach(id => {
   $('#' + id).addEventListener('change', updateHijriLabels);
 });
-$('#showPeriodBtn').addEventListener('click', renderMonthly);
+$('#showPeriodBtn').addEventListener('click', async () => { await ensurePeriod(); renderMonthly(); });
 
-$('#printPdfBtn').addEventListener('click', () => {
+$('#printPdfBtn').addEventListener('click', async () => {
+  await ensurePeriod();
   const startG = getGregorianFromHijriInputs('start');
   const endG = getGregorianFromHijriInputs('end');
   if(!startG || !endG || fmtDate(startG) > fmtDate(endG)){
@@ -3876,7 +4206,8 @@ $('#printPdfBtn').addEventListener('click', () => {
 });
 
 // ---------- EXPORT TO EXCEL ----------
-$('#exportExcelBtn').addEventListener('click', () => {
+$('#exportExcelBtn').addEventListener('click', async () => {
+  await ensurePeriod();
   if(state.supervisors.length === 0){
     showToast('ما فيه بيانات للتصدير');
     return;
@@ -3979,7 +4310,7 @@ function renderManage(){
     <div class="manage-row">
       <div class="sup-name"><span class="avatar">${initials(sup.name)}</span>${sup.name}</div>
       <div class="row-actions">
-        <span class="pin-tag">الرمز: ${sup.pin}</span>
+        <span class="pin-tag">الرمز: ${currentRole === 'admin' && sup.pin ? esc(sup.pin) : '••••'}</span>
         <button class="icon-btn edit-btn" data-id="${sup.id}" title="تغيير الرمز"><svg class="ic sm" aria-hidden="true"><use href="#i-pencil"/></svg></button>
         <button class="icon-btn del-btn" data-id="${sup.id}" title="حذف"><svg class="ic sm" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
@@ -4015,9 +4346,10 @@ function addSupervisor(){
   const name = nameInput.value.trim();
   let pin = pinInput.value.trim();
   if(!name) { showToast('اكتب اسم المشرف'); return; }
-  if(!/^\d{4}$/.test(pin)) { showToast('الرمز السري يجب أن يكون ٤ أرقام'); return; }
+  if(!cleanName(name)) { showToast('اكتب اسمًا صحيحًا للمشرف'); return; }
+  if(!/^\d{4,8}$/.test(pin)) { showToast('الرمز السري من ٤ إلى ٨ أرقام (ننصح بـ ٦ أرقام)'); return; }
   if(state.supervisors.some(s => s.pin === pin)) { showToast('هذا الرمز مستخدم من مشرف آخر، اختر رمزًا مختلفًا'); return; }
-  state.supervisors.push({ id: 'sup_' + Date.now(), name, pin });
+  state.supervisors.push({ id: newId(), name: cleanName(name), pin, createdAt: new Date().toISOString() });
   nameInput.value = '';
   pinInput.value = '';
   saveState();
@@ -4041,10 +4373,10 @@ $('#manageList').addEventListener('click', e => {
   if(editBtn){
     const id = editBtn.dataset.id;
     const sup = state.supervisors.find(s => s.id === id);
-    const newPin = prompt('أدخل الرمز السري الجديد (٤ أرقام):', sup.pin);
+    const newPin = prompt('أدخل الرمز السري الجديد (من ٤ إلى ٨ أرقام):', sup.pin || '');
     if(newPin === null) return;
     const cleanPin = newPin.trim();
-    if(!/^\d{4}$/.test(cleanPin)){ showToast('الرمز يجب أن يكون ٤ أرقام'); return; }
+    if(!/^\d{4,8}$/.test(cleanPin)){ showToast('الرمز من ٤ إلى ٨ أرقام'); return; }
     if(state.supervisors.some(s => s.id !== id && s.pin === cleanPin)){ showToast('هذا الرمز مستخدم من مشرف آخر'); return; }
     sup.pin = cleanPin;
     saveState();
@@ -4139,6 +4471,7 @@ function renderLateBanner(){
 
 $('#refreshStatsBtn').addEventListener('click', renderStats);
 $('#saveLateAlertBtn').addEventListener('click', () => {
+  if(currentRole !== 'admin'){ showToast('هذه الصلاحية لمدير النظام فقط'); return; }
   const v = Number($('#lateAlertInput').value);
   if(!v || v < 1){ showToast('أدخل رقم صحيح'); return; }
   state.settings.lateAlert = v;
@@ -4221,7 +4554,10 @@ $('#geoSaveBtn').addEventListener('click', () => {
 // ---------- QR ----------
 function drawQr(){
   const input = $('#qrUrl');
-  if(!input.value) input.value = location.origin + location.pathname;
+  if(!input.value || input.dataset.auto === '1'){
+    input.value = location.origin + location.pathname + (ORG ? '?o=' + ORG : '');
+    input.dataset.auto = '1';
+  }
   try{
     const q = qrcode(0, 'M');
     q.addData(input.value.trim());
@@ -4231,13 +4567,15 @@ function drawQr(){
     $('#qrBox').textContent = 'تعذّر توليد الباركود';
   }
 }
-$('#qrUrl').addEventListener('input', drawQr);
+$('#qrUrl').addEventListener('input', () => { $('#qrUrl').dataset.auto = ''; drawQr(); });
 $('#qrPrintBtn').addEventListener('click', () => { drawQr(); window.print(); });
 
 // ---------- REQUESTS: البيانات ----------
-const reqRef = db.collection('hadeer').doc('requests');
+// كل طلب يُكتب في مكانين: orgs/{org}/reqs (للإدارة) و sups/{supId}/reqs (ليراه المشرف برمزه فقط)
 let requests = [];
 let requestsError = false;
+let meRequests = [];
+let meReqUnsub = null;
 const REQ_TYPE = { leave:'إجازة', permission:'استئذان' };
 const REQ_STATUS = { pending:'قيد المراجعة', approved:'تمت الموافقة', rejected:'مرفوض' };
 const STATUS_COLOR = { present:'--present', absent:'--absent', late:'--late', excused:'--excused', earlyLeave:'--permit', excusedAbsent:'--excab' };
@@ -4251,33 +4589,37 @@ function reqWhen(r){
 }
 
 async function addRequest(req){
-  await db.runTransaction(async t => {
-    const s = await t.get(reqRef);
-    let list = (s.exists && s.data().list) || [];
-    list.push(req);
-    if(list.length > 400){
-      const pend = list.filter(r => r.status === 'pending');
-      const rest = list.filter(r => r.status !== 'pending').sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '')).slice(-300);
-      list = rest.concat(pend);
-    }
-    t.set(reqRef, { list });
-  });
+  const id = req.id;
+  const data = Object.assign({}, req); delete data.id;
+  const b = db.batch();
+  b.set(orgRef.collection('reqs').doc(id), data);
+  b.set(orgRef.collection('sups').doc(req.supId).collection('reqs').doc(id), data);
+  await withTimeout(b.commit(), 20000);
 }
 
 async function decideRequest(id, decision, note){
   const by = (auth.currentUser && auth.currentUser.email || '').toLowerCase();
-  return db.runTransaction(async t => {
-    const s = await t.get(reqRef);
-    const list = (s.exists && s.data().list) || [];
-    const r = list.find(x => x.id === id);
-    if(!r || r.status !== 'pending') throw new Error('stale');
-    r.status = decision;
-    r.decidedBy = by;
-    r.decidedAt = new Date().toISOString();
-    r.note = note || '';
-    t.set(reqRef, { list });
-    return Object.assign({}, r);
+  const ref = orgRef.collection('reqs').doc(id);
+  const r = await db.runTransaction(async t => {
+    const s = await t.get(ref);
+    if(!s.exists || s.data().status !== 'pending') throw new Error('stale');
+    const upd = { status:decision, decidedBy:by, decidedAt:new Date().toISOString(), note:note || '' };
+    t.update(ref, upd);
+    return Object.assign({ id }, s.data(), upd);
   });
+  try{
+    await orgRef.collection('sups').doc(r.supId).collection('reqs').doc(id)
+      .set({ status:r.status, decidedBy:r.decidedBy, decidedAt:r.decidedAt, note:r.note }, { merge:true });
+  }catch(e){ console.error(e); }
+  return r;
+}
+function attachMeReqs(){
+  if(meReqUnsub){ meReqUnsub(); meReqUnsub = null; }
+  meRequests = [];
+  if(!meSup || !orgRef) return;
+  meReqUnsub = orgRef.collection('sups').doc(meSup).collection('reqs').orderBy('createdAt', 'desc').limit(20)
+    .onSnapshot(x => { meRequests = x.docs.map(d => Object.assign({ id:d.id }, d.data())); renderMeRequests(); },
+      err => { console.error(err); renderMeRequests(true); });
 }
 
 // أثر الموافقة على سجلات الحضور
@@ -4371,7 +4713,38 @@ let meMonth = null;
 let meTimer = null;
 function bumpMeTimer(){
   clearTimeout(meTimer);
-  if(meSup) meTimer = setTimeout(() => { meSup = null; meMonth = null; renderMe(); }, 5 * 60 * 1000);
+  if(meSup) meTimer = setTimeout(meExit, 5 * 60 * 1000);
+}
+function meExit(){
+  meSup = null; meMonth = null; meRecs = new Map(); clearTimeout(meTimer);
+  if(meReqUnsub){ meReqUnsub(); meReqUnsub = null; }
+  meRequests = [];
+  renderMe(); renderMeRequests();
+}
+// سجلات الشهر للمشرف: للزائر تُقرأ وثيقة كل يوم (المعرّف سري)، وللإدارة من البيانات المحمّلة
+let meRecs = new Map(), meLoadKey = '';
+async function loadMeMonth(){
+  if(!meSup || !meMonth || !orgRef) return;
+  const rng = monthRange(meMonth.y, meMonth.m);
+  if(!rng) return;
+  const key = meSup + ':' + meMonth.y + '-' + meMonth.m;
+  if(meLoadKey === key) return;
+  meLoadKey = key;
+  const today = fmtDate(new Date());
+  const days = dateRangeList(fmtDate(rng.start), fmtDate(rng.end)).filter(d => d <= today);
+  if(orgMode === 'staff'){ await ensureRange(fmtDate(rng.start)); renderMe(); return; }
+  const sid = meSup;
+  const res = await Promise.all(days.map(d => orgRef.collection('recs').doc(d + '_' + sid).get().catch(() => null)));
+  if(meSup !== sid) return;
+  res.forEach((x, i) => { if(x && x.exists) meRecs.set(days[i], recFields(x.data())); else meRecs.delete(days[i]); });
+  renderMe();
+}
+function meRec(supId, d){
+  if(orgMode === 'staff'){
+    const k = supId + ':' + d;
+    return { st:state.records[k], in:state.records[k + ':time'], out:state.records[k + ':outtime'] };
+  }
+  return meRecs.get(d) || {};
 }
 function monthRange(y, m){
   const start = hijriToGregorian(y, m, 1);
@@ -4389,13 +4762,14 @@ function renderMe(){
     $('#meContent').style.display = 'none';
     return;
   }
-  const sup = state.supervisors.find(s => s.id === meSup);
-  if(!sup){ meSup = null; renderMe(); return; }
+  const sup = state.supervisors.find(s => s.id === meSup) || (pubSups.has(meSup) ? { id:meSup, name:pubSups.get(meSup).name } : null);
+  if(!sup){ meExit(); return; }
   $('#meLogin').style.display = 'none';
   $('#meContent').style.display = '';
   $('#meName').textContent = sup.name;
   $('#meAvatar').textContent = initials(sup.name);
   if(!meMonth){ const h = toHijri(new Date()); meMonth = { y:Number(h.year), m:Number(h.month) }; }
+  loadMeMonth();
   const rng = monthRange(meMonth.y, meMonth.m);
   if(!rng){ $('#meDays').innerHTML = ''; $('#meStrip').innerHTML = ''; return; }
   $('#meMonthLabel').textContent = new Date(fmtDate(rng.start) + 'T00:00:00').toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { month:'long', year:'numeric' });
@@ -4405,8 +4779,8 @@ function renderMe(){
   const c = { present:0, absent:0, late:0, excused:0, earlyLeave:0, excusedAbsent:0 };
   let mins = 0, counted = 0, rows = '';
   days.forEach(d => {
-    const key = sup.id + ':' + d;
-    const st = state.records[key], tin = state.records[key + ':time'], tout = state.records[key + ':outtime'];
+    const mr = meRec(sup.id, d);
+    const st = mr.st, tin = mr.in, tout = mr.out;
     if(d <= todayStr){ counted++; if(st && c[st] !== undefined) c[st]++; }
     if(tin && tout){ const dm = outTag2min(tout) - outTag2min(tin); if(dm > 0) mins += dm; }
     if(d <= todayStr || st){
@@ -4431,12 +4805,12 @@ function renderMe(){
   $('#meDays').innerHTML = rows || '<div class="empty-state" style="padding:24px;">لا توجد سجلات لهذا الشهر</div>';
 }
 
-function renderMeRequests(){
+function renderMeRequests(failed){
   const box = $('#meReqList');
   if(!box) return;
   if(!meSup){ box.innerHTML = ''; return; }
-  if(requestsError){ box.innerHTML = '<div class="checkin-result err">تعذّر تحميل الطلبات حاليًا.</div>'; return; }
-  const mine = requests.filter(r => r.supId === meSup).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).slice(0, 20);
+  if(failed === true){ box.innerHTML = '<div class="checkin-result err">تعذّر تحميل الطلبات حاليًا.</div>'; return; }
+  const mine = meRequests.slice().sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).slice(0, 20);
   box.innerHTML = mine.length ? mine.map(r => `
     <div class="req-card">
       <div class="toolbar" style="margin-bottom:4px;">
@@ -4462,14 +4836,22 @@ function toggleReqType(){
 }
 $('#reqType').addEventListener('change', toggleReqType);
 
-$('#meEnterBtn').addEventListener('click', () => {
+$('#meEnterBtn').addEventListener('click', async () => {
   const pin = $('#mePin').value.trim();
   const box = $('#meLoginResult');
-  if(!/^\d{4}$/.test(pin)){ box.innerHTML = '<div class="checkin-result err">أدخل رمزك السري المكوّن من ٤ أرقام</div>'; return; }
-  const sup = state.supervisors.find(s => s.pin === pin);
-  if(!sup){ box.innerHTML = '<div class="checkin-result err">الرمز غير صحيح</div>'; return; }
+  const err = m => { box.innerHTML = '<div class="checkin-result err">' + m + '</div>'; };
+  if(orgStatus() !== 'ok'){ err(orgStatus() === 'off' ? 'اشتراك الجهة متوقف حاليًا' : 'رابط الصفحة غير مكتمل، استخدم رابط جهتك'); return; }
+  if(!/^\d{4,8}$/.test(pin)){ err('أدخل رمزك السري (من ٤ إلى ٨ أرقام)'); return; }
+  const lock = pinLockMsg(); if(lock){ err(lock); return; }
+  box.innerHTML = '<div class="checkin-result info">جارٍ التحقق...</div>';
+  let sup;
+  try{ sup = await withTimeout(resolvePin(pin), 15000); }catch(e){ err('تعذّر الاتصال، تأكد من الإنترنت'); return; }
+  if(!sup){ pinFail(); err('الرمز غير صحيح'); return; }
+  pinOk();
+  pubSups.set(sup.id, { name:sup.name });
   meSup = sup.id;
-  meMonth = null;
+  meMonth = null; meRecs = new Map(); meLoadKey = '';
+  attachMeReqs();
   $('#mePin').value = '';
   box.innerHTML = '';
   $('#meReqResult').innerHTML = '';
@@ -4478,14 +4860,14 @@ $('#meEnterBtn').addEventListener('click', () => {
   bumpMeTimer();
 });
 $('#mePin').addEventListener('keydown', e => { if(e.key === 'Enter') $('#meEnterBtn').click(); });
-$('#meExitBtn').addEventListener('click', () => { meSup = null; meMonth = null; clearTimeout(meTimer); renderMe(); renderMeRequests(); });
+$('#meExitBtn').addEventListener('click', meExit);
 $('#mePrevMonth').addEventListener('click', () => { if(!meMonth) return; meMonth.m--; if(meMonth.m < 1){ meMonth.m = 12; meMonth.y--; } renderMe(); bumpMeTimer(); });
 $('#meNextMonth').addEventListener('click', () => { if(!meMonth) return; meMonth.m++; if(meMonth.m > 12){ meMonth.m = 1; meMonth.y++; } renderMe(); bumpMeTimer(); });
 $('#meContent').addEventListener('click', bumpMeTimer);
 $('#meContent').addEventListener('input', bumpMeTimer);
 
 $('#reqSubmitBtn').addEventListener('click', async () => {
-  const sup = state.supervisors.find(s => s.id === meSup);
+  const sup = meSup ? (state.supervisors.find(s => s.id === meSup) || (pubSups.has(meSup) ? { id:meSup, name:pubSups.get(meSup).name } : null)) : null;
   const res = $('#meReqResult');
   const fail = msg => { res.innerHTML = '<div class="checkin-result err">' + msg + '</div>'; };
   if(!sup){ fail('انتهت الجلسة، أدخل رمزك من جديد'); return; }
@@ -4506,9 +4888,9 @@ $('#reqSubmitBtn').addEventListener('click', async () => {
     if(!time){ fail('حدد وقت الخروج'); return; }
   }
   const req = {
-    id: 'r_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    supId: sup.id, supName: sup.name, type, from, to, time,
-    reason: $('#reqReason').value.trim().slice(0, 200),
+    id: newId(),
+    supId: sup.id, supName: cleanName(sup.name), type, from, to, time,
+    reason: cleanText($('#reqReason').value, 200),
     status: 'pending', createdAt: new Date().toISOString()
   };
   const btn = $('#reqSubmitBtn');
@@ -4523,8 +4905,217 @@ $('#reqSubmitBtn').addEventListener('click', async () => {
   }finally{ btn.disabled = false; }
 });
 
+
+// ================= المنصة: إدارة الجهات والاشتراكات (لمالك المنصة فقط) =================
+const SLUG_RE = /^[a-z0-9-]{3,30}$/;
+let platformOrgs = [];
+async function renderPlatform(){
+  if(!isOwner) return;
+  const list = $('#orgList');
+  list.innerHTML = '<div class="note">جارٍ التحميل...</div>';
+  try{
+    const [orgs, mig, legacy, pub] = await Promise.all([
+      db.collection('orgs').get(),
+      db.collection('meta').doc('migration').get(),
+      db.collection('hadeer').doc('appData').get().catch(() => null),
+      db.collection('meta').doc('public').get().catch(() => null)
+    ]);
+    defaultOrg = pub && pub.exists ? (pub.data().defaultOrg || null) : defaultOrg;
+    $('#migrateCard').style.display = (legacy && legacy.exists && !mig.exists) ? '' : 'none';
+    platformOrgs = orgs.docs.map(d => Object.assign({ id:d.id }, d.data())).sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+    const base = location.origin + location.pathname;
+    list.innerHTML = platformOrgs.length ? platformOrgs.map(o => {
+      const exp = o.expiresAt && o.expiresAt.toDate ? o.expiresAt.toDate() : null;
+      const live = o.active === true && (!exp || exp > new Date());
+      const expTxt = exp ? 'ينتهي ' + exp.toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { day:'numeric', month:'long', year:'numeric' }) : 'اشتراك مفتوح';
+      return `<div class="manage-row">
+        <div class="sup-name"><span class="avatar">${esc(initials(cleanName(o.name) || o.id))}</span>
+          <div><div>${esc(cleanName(o.name) || o.id)} ${o.id === ORG ? '<span class="pin-tag">الحالية</span>' : ''} ${o.id === defaultOrg ? '<span class="pin-tag">الافتراضية</span>' : ''}</div>
+          <div class="req-meta" style="direction:ltr; text-align:right;">${esc(base + '?o=' + o.id)}</div>
+          <div class="req-meta">${live ? 'مفعّلة' : 'متوقفة'} · ${expTxt}</div></div></div>
+        <div class="row-actions">
+          <button class="primary-btn" data-oenter="${esc(o.id)}">دخول</button>
+          <button class="icon-btn edit-btn" style="width:auto; padding:8px 12px;" data-oextend="${esc(o.id)}">تمديد</button>
+          <button class="icon-btn edit-btn" style="width:auto; padding:8px 12px;" data-otoggle="${esc(o.id)}">${o.active === true ? 'إيقاف' : 'تفعيل'}</button>
+          <button class="icon-btn edit-btn" style="width:auto; padding:8px 12px;" data-odefault="${esc(o.id)}" title="الجهة التي يفتحها الرابط بدون ?o=">افتراضية</button>
+          <button class="icon-btn edit-btn" data-ocopy="${esc(o.id)}" title="نسخ رابط التحضير"><svg class="ic sm" aria-hidden="true"><use href="#i-qr-code"/></svg></button>
+        </div>
+      </div>`;
+    }).join('') : '<div class="empty-state"><div class="big">لا توجد جهات بعد</div>أنشئ أول جهة أو رحّل بيانات النظام القديم</div>';
+  }catch(e){
+    console.error(e);
+    list.innerHTML = '<div class="checkin-result err">تعذّر تحميل الجهات. تأكد من نشر قواعد Firestore الجديدة.</div>';
+  }
+}
+
+function orgDoc(name, days, settings){
+  const exp = Number(days) > 0 ? firebase.firestore.Timestamp.fromDate(new Date(Date.now() + Number(days) * 86400000)) : null;
+  return { name:cleanName(name), active:true, expiresAt:exp, s:normSettings(settings || DEFAULT_SETTINGS()), createdAt:new Date().toISOString() };
+}
+
+$('#orgCreateBtn').addEventListener('click', async () => {
+  if(!isOwner) return;
+  const slug = $('#orgSlug').value.trim().toLowerCase();
+  const name = $('#orgName').value.trim();
+  const email = $('#orgAdminEmail').value.trim().toLowerCase();
+  const pass = $('#orgAdminPass').value;
+  const days = $('#orgDays').value.trim();
+  if(!SLUG_RE.test(slug)){ showToast('المعرّف من ٣ إلى ٣٠ حرفًا: حروف إنجليزية صغيرة وأرقام و -'); return; }
+  if(!cleanName(name)){ showToast('اكتب اسم الجهة'); return; }
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ showToast('أدخل بريد مدير الجهة'); return; }
+  if(pass.length < 8){ showToast('كلمة المرور ٨ أحرف على الأقل'); return; }
+  if(days && !(Number(days) > 0)){ showToast('مدة الاشتراك رقم بالأيام'); return; }
+  const btn = $('#orgCreateBtn'); btn.disabled = true;
+  try{
+    const ref = db.collection('orgs').doc(slug);
+    if((await ref.get()).exists){ showToast('هذا المعرّف مستخدم، اختر غيره'); return; }
+    await ref.set(orgDoc(name, days));
+    const r = await createStaffAccount(slug, email, pass, 'admin');
+    ['#orgSlug','#orgName','#orgAdminEmail','#orgAdminPass','#orgDays'].forEach(x => $(x).value = '');
+    showToast(r === 'created' ? 'تم إنشاء الجهة وحساب مديرها' : 'تم إنشاء الجهة، والبريد مسجّل مسبقًا فتُفعَّل صلاحيته عند دخوله');
+    renderPlatform();
+  }catch(e){
+    console.error(e);
+    showToast('تعذّر إنشاء الجهة');
+  }finally{ btn.disabled = false; }
+});
+
+$('#orgList').addEventListener('click', async e => {
+  if(!isOwner) return;
+  const b = e.target.closest('[data-oenter],[data-oextend],[data-otoggle],[data-odefault],[data-ocopy]');
+  if(!b) return;
+  const id = b.dataset.oenter || b.dataset.oextend || b.dataset.otoggle || b.dataset.odefault || b.dataset.ocopy;
+  const ref = db.collection('orgs').doc(id);
+  try{
+    if(b.dataset.oenter){
+      try{ localStorage.setItem('hadeer-owner-org', id); }catch(err){}
+      attachOrg(id, 'staff');
+      goTab('dashboard');
+      showToast('تعمل الآن على: ' + (cleanName((platformOrgs.find(o => o.id === id) || {}).name) || id));
+      return;
+    }
+    if(b.dataset.ocopy){
+      const url = location.origin + location.pathname + '?o=' + id;
+      try{ await navigator.clipboard.writeText(url); showToast('تم نسخ رابط التحضير'); }catch(err){ prompt('رابط التحضير:', url); }
+      return;
+    }
+    if(b.dataset.otoggle){
+      const o = platformOrgs.find(x => x.id === id);
+      await ref.update({ active: !(o && o.active === true) });
+    }
+    if(b.dataset.oextend){
+      const d = prompt('تمديد الاشتراك كم يومًا من اليوم؟ (اكتب 0 لاشتراك مفتوح)', '365');
+      if(d === null) return;
+      const n = Number(d);
+      if(isNaN(n) || n < 0){ showToast('أدخل رقمًا صحيحًا'); return; }
+      await ref.update({ active:true, expiresAt: n > 0 ? firebase.firestore.Timestamp.fromDate(new Date(Date.now() + n * 86400000)) : null });
+    }
+    if(b.dataset.odefault){
+      await db.collection('meta').doc('public').set({ defaultOrg:id });
+      defaultOrg = id;
+    }
+    showToast('تم التحديث');
+    renderPlatform();
+  }catch(err){ console.error(err); showToast('تعذّر تنفيذ العملية'); }
+});
+
+// ترحيل النظام القديم (وثيقة hadeer/appData) إلى أول جهة. لا يحذف شيئًا من القديم.
+$('#migBtn').addEventListener('click', async () => {
+  if(!isOwner) return;
+  const slug = $('#migSlug').value.trim().toLowerCase();
+  const name = $('#migName').value.trim();
+  const out = $('#migResult');
+  const say = (cls, m) => { out.innerHTML = '<div class="checkin-result ' + cls + '">' + m + '</div>'; };
+  if(!SLUG_RE.test(slug)){ say('err', 'المعرّف من ٣ إلى ٣٠ حرفًا: حروف إنجليزية صغيرة وأرقام و -'); return; }
+  if(!cleanName(name)){ say('err', 'اكتب اسم الجهة'); return; }
+  if(!confirm('نقل بيانات النظام القديم إلى الجهة «' + cleanName(name) + '»؟')) return;
+  const btn = $('#migBtn'); btn.disabled = true;
+  say('info', 'جارٍ الترحيل... لا تغلق الصفحة');
+  try{
+    const ref = db.collection('orgs').doc(slug);
+    if((await ref.get()).exists){ say('err', 'هذا المعرّف مستخدم، اختر غيره'); return; }
+    const old = await db.collection('hadeer').doc('appData').get();
+    if(!old.exists){ say('err', 'لا توجد بيانات قديمة'); return; }
+    const od = old.data() || {};
+    const oreqs = await db.collection('hadeer').doc('requests').get().catch(() => null);
+    const by = (auth.currentUser.email || '').toLowerCase();
+    const ops = [], warn = [];
+    const idMap = {}, seenPins = new Set();
+    const sups = Array.isArray(od.supervisors) ? od.supervisors : [];
+    for(const x of sups){
+      const nid = newId(); idMap[x.id] = nid;
+      const nm = cleanName(x.name) || 'مشرف';
+      ops.push(['set', ref.collection('sups').doc(nid), { name:nm, createdAt:new Date().toISOString() }]);
+      const pin = String(x.pin || '');
+      if(/^\d{4,8}$/.test(pin) && !seenPins.has(pin)){
+        seenPins.add(pin);
+        ops.push(['set', ref.collection('supPins').doc(nid), { pin }]);
+        ops.push(['set', ref.collection('pins').doc(await pinKey(slug, pin)), { supId:nid }]);
+      } else warn.push(nm);
+    }
+    // السجلات
+    const recs = {}, days = new Set(), recMap = od.records || {};
+    const STS = ['present','absent','late','excused','earlyLeave','excusedAbsent'];
+    Object.keys(recMap).forEach(k => {
+      const v = recMap[k]; if(v === undefined || v === null || v === '' || v === false) return;
+      const parts = k.split(':');
+      if(isDateStr(parts[0])){ if(parts[1] === 'autoClosed') days.add(parts[0]); return; }
+      const sid = idMap[parts[0]]; if(!sid || !isDateStr(parts[1])) return;
+      const field = REC_KEYS.find(f => REC_SUFFIX[f] === (parts[2] || '')); if(!field) return;
+      let val = String(v).replace(/[<>]/g, '');
+      if(field === 'st' && !STS.includes(val)) return;
+      val = val.slice(0, { st:20, in:20, out:20, perm:10, edit:300 }[field]);
+      const id = parts[1] + '_' + sid;
+      (recs[id] = recs[id] || { supId:sid, date:parts[1] })[field] = val;
+    });
+    Object.keys(recs).forEach(id => ops.push(['set', ref.collection('recs').doc(id), recs[id]]));
+    days.forEach(d => ops.push(['set', ref.collection('days').doc(d), { autoClosed:true }]));
+    // الطلبات
+    let nReq = 0;
+    const rl = (oreqs && oreqs.exists && oreqs.data().list) || [];
+    rl.forEach(r => {
+      const sid = idMap[r.supId]; if(!sid || !['leave','permission'].includes(r.type) || !isDateStr(r.from) || !isDateStr(r.to)) return;
+      const d = { supId:sid, supName:cleanName(r.supName) || 'مشرف', type:r.type, from:r.from, to:r.to, time:cleanText(r.time, 5),
+        reason:cleanText(r.reason, 200), status:['pending','approved','rejected'].includes(r.status) ? r.status : 'pending', createdAt:String(r.createdAt || new Date().toISOString()).slice(0, 39) };
+      if(r.decidedBy) d.decidedBy = String(r.decidedBy).slice(0, 200);
+      if(r.decidedAt) d.decidedAt = String(r.decidedAt).slice(0, 40);
+      if(r.note) d.note = cleanText(r.note, 200);
+      const rid = newId();
+      ops.push(['set', ref.collection('reqs').doc(rid), d]);
+      ops.push(['set', ref.collection('sups').doc(sid).collection('reqs').doc(rid), d]);
+      nReq++;
+    });
+    // حسابات الإدارة القديمة: دعوات تُقبل عند أول دخول
+    let nInv = 0;
+    try{
+      const roles = await db.collection('roles').get();
+      roles.docs.forEach(d => {
+        const role = d.data().role;
+        if(d.id === '_init' || d.id === by || !['admin','monitor'].includes(role)) return;
+        ops.push(['set', db.collection('invites').doc(d.id), { org:slug, role, by }]);
+        nInv++;
+      });
+    }catch(err){ console.error(err); }
+
+    await ref.set(orgDoc(name, '', od.settings || DEFAULT_SETTINGS()));
+    await commitOps(ops);
+    await db.collection('meta').doc('public').set({ defaultOrg:slug });
+    await db.collection('meta').doc('migration').set({ done:true, org:slug, at:new Date().toISOString(), sups:sups.length, recs:Object.keys(recs).length, reqs:nReq, invites:nInv });
+    defaultOrg = slug;
+    try{ localStorage.setItem('hadeer-owner-org', slug); }catch(err){}
+    attachOrg(slug, 'staff');
+    say('ok', 'تم الترحيل: ' + sups.length + ' مشرف، ' + Object.keys(recs).length + ' سجل يومي، ' + nReq + ' طلب، و' + nInv + ' دعوة لحسابات الإدارة.' +
+      (warn.length ? '<br>هؤلاء بلا رمز صالح أو برمز مكرر، أضف لهم رمزًا من «إدارة المشرفين»: ' + warn.map(esc).join('، ') : '') +
+      '<br>اطبع الباركود الجديد من «الباركود والموقع». الرابط القديم يبقى يعمل لأن هذه الجهة صارت الافتراضية.');
+    renderPlatform();
+  }catch(e){
+    console.error(e);
+    say('err', 'تعذّر الترحيل: ' + esc((e && e.code) || 'خطأ غير معروف') + '. لم تُحذف أي بيانات قديمة، ويمكنك المحاولة بمعرّف آخر.');
+  }finally{ btn.disabled = false; }
+});
+
 // ---------- NAVIGATION ----------
-const TAB_TITLES = { notifs:'الإشعارات', checkin:'تسجيل الحضور', me:'سجلي وطلباتي', dashboard:'لوحة اليوم', daily:'التحضير اليومي', monthly:'تقرير الفترة', stats:'الإحصائيات', requests:'الطلبات', qrgeo:'الباركود والموقع', manage:'إدارة المشرفين', accounts:'الحسابات والصلاحيات', login:'دخول الإدارة' };
+const TAB_TITLES = { notifs:'الإشعارات', checkin:'تسجيل الحضور', me:'سجلي وطلباتي', dashboard:'لوحة اليوم', daily:'التحضير اليومي', monthly:'تقرير الفترة', stats:'الإحصائيات', requests:'الطلبات', qrgeo:'الباركود والموقع', manage:'إدارة المشرفين', accounts:'الحسابات والصلاحيات', platform:'المنصة والجهات', login:'دخول الإدارة' };
 const ADMIN_TABS = ['dashboard','daily','monthly','stats','requests','qrgeo'];
 const SYS_TABS = ['manage','accounts'];
 
@@ -4539,6 +5130,7 @@ function goTab(tab){
   if(tab === 'monthly') renderMonthly();
   if(tab === 'stats') renderStats();
   if(tab === 'accounts') renderAccounts();
+  if(tab === 'platform') renderPlatform();
   if(tab === 'requests') renderRequestsAdmin();
   if(tab === 'qrgeo'){ drawQr(); renderGeo(); }
   if(tab === 'me') renderMe();
@@ -4554,6 +5146,7 @@ document.addEventListener('click', e => {
   if(tab === 'notifs' && !isAdmin && !meSup) return;
   if(ADMIN_TABS.includes(tab) && !isAdmin) return;
   if(SYS_TABS.includes(tab) && currentRole !== 'admin') return;
+  if(tab === 'platform' && !isOwner) return;
   goTab(tab);
 });
 $('#menuBtn').addEventListener('click', () => document.body.classList.toggle('menu-open'));
@@ -4715,46 +5308,92 @@ function applyRole(role){
   document.body.classList.toggle('is-auth', isAdmin);
   document.querySelectorAll('.admin-only').forEach(b => b.style.display = isAdmin ? '' : 'none');
   document.querySelectorAll('.sysadmin-only').forEach(b => b.style.display = role === 'admin' ? '' : 'none');
+  document.querySelectorAll('.owner-only').forEach(b => b.style.display = isOwner ? '' : 'none');
   const em = (auth.currentUser && auth.currentUser.email) || '';
   $('#userEmail').textContent = em;
-  $('#userRole').textContent = ROLE_LABELS[role] || '';
+  $('#userRole').textContent = isOwner ? 'مالك المنصة' : (ROLE_LABELS[role] || '');
   $('#userAv').textContent = em ? em.slice(0, 2).toUpperCase() : '—';
-  const target = isAdmin ? 'dashboard' : (pendingLoginMsg ? 'login' : 'checkin');
+  const target = isAdmin ? (isOwner && !ORG ? 'platform' : 'dashboard') : (pendingLoginMsg ? 'login' : 'checkin');
   goTab(target);
   $('#loginResult').innerHTML = (!isAdmin && pendingLoginMsg) ? '<div class="checkin-result err">' + pendingLoginMsg + '</div>' : '';
   pendingLoginMsg = '';
+  if(isOwner) renderPlatform();
+}
+
+// تحديد صلاحية الحساب: مالك المنصة، أو عضو في جهة، أو دعوة بانتظار القبول،
+// أو (مرة واحدة) مدير النظام القديم يصبح مالك المنصة
+async function resolveAccount(user){
+  const email = (user.email || '').toLowerCase();
+  const own = await db.collection('owners').doc(user.uid).get();
+  if(own.exists) return { owner:true };
+  const u = await db.collection('users').doc(user.uid).get();
+  if(u.exists){
+    const org = u.data().org;
+    const m = await db.collection('orgs').doc(org).collection('members').doc(user.uid).get();
+    if(m.exists) return { org, role:m.data().role };
+  }
+  if(email){
+    const inv = await db.collection('invites').doc(email).get().catch(() => null);
+    if(inv && inv.exists){
+      const d = inv.data();
+      const b = db.batch();
+      b.set(db.collection('orgs').doc(d.org).collection('members').doc(user.uid), { role:d.role, email, by:d.by || '' });
+      b.set(db.collection('users').doc(user.uid), { org:d.org, role:d.role, email });
+      b.delete(db.collection('invites').doc(email));
+      await b.commit();
+      return { org:d.org, role:d.role };
+    }
+    const r = await db.collection('roles').doc(email).get().catch(() => null);
+    if(r && r.exists && r.data().role === 'admin'){
+      const bs = await db.collection('meta').doc('bootstrap').get();
+      if(!bs.exists){
+        const b = db.batch();
+        b.set(db.collection('owners').doc(user.uid), { email, at:new Date().toISOString() });
+        b.set(db.collection('meta').doc('bootstrap'), { by:email, at:new Date().toISOString() });
+        await b.commit();
+        return { owner:true, first:true };
+      }
+    }
+  }
+  return null;
+}
+function ownerOrg(){
+  try{ const o = localStorage.getItem('hadeer-owner-org'); if(o) return o; }catch(e){}
+  return URL_ORG || defaultOrg || null;
 }
 
 auth.onAuthStateChanged(async user => {
-  if(!user){ applyRole(null); return; }
-  const email = (user.email || '').toLowerCase();
-  let role = null;
-  try{
-    const snap = await db.collection('roles').doc(email).get();
-    if(snap.exists){
-      role = snap.data().role;
-    } else {
-      // أول حساب يدخل بعد تفعيل الصلاحيات يصير مدير النظام تلقائيًا (مرة واحدة فقط)
-      const init = await db.collection('roles').doc('_init').get();
-      if(!init.exists){
-        await db.collection('roles').doc(email).set({ role:'admin', bootstrap:true });
-        await db.collection('roles').doc('_init').set({ by:email });
-        role = 'admin';
-      }
-    }
-  }catch(e){
+  await orgReady;
+  if(!user){
+    isOwner = false;
+    attachOrg(publicOrg(), 'public');
+    applyRole(null);
+    return;
+  }
+  let acc = null;
+  try{ acc = await resolveAccount(user); }
+  catch(e){
+    console.error(e);
     pendingLoginMsg = (e && e.code === 'permission-denied')
-      ? 'تعذّر قراءة الصلاحيات. حدّث قواعد Firestore حسب التعليمات ثم أعد المحاولة.'
+      ? 'تعذّر قراءة الصلاحيات. انشر قواعد Firestore الجديدة (ملف firestore.rules) ثم أعد المحاولة.'
       : 'تعذّر التحقق من الصلاحيات، تأكد من الاتصال وأعد المحاولة.';
     auth.signOut();
     return;
   }
-  if(!ROLE_LABELS[role]){
-    pendingLoginMsg = 'هذا الحساب ليس له صلاحية دخول. تواصل مع مدير النظام.';
+  if(!acc){
+    pendingLoginMsg = 'هذا الحساب ليس له صلاحية دخول. تواصل مع مدير الجهة.';
     auth.signOut();
     return;
   }
+  isOwner = !!acc.owner;
+  const role = isOwner ? 'admin' : acc.role;
+  if(!ROLE_LABELS[role]){ pendingLoginMsg = 'صلاحية الحساب غير معروفة.'; auth.signOut(); return; }
+  currentRole = role;
+  const org = isOwner ? ownerOrg() : acc.org;
+  if(org) attachOrg(org, 'staff'); else attachOrg(null, 'staff');
   applyRole(role);
+  if(acc.first) showToast('أصبحت مالك المنصة. ابدأ بترحيل البيانات القديمة من صفحة «المنصة»');
+  if(!isOwner) setTimeout(() => { if(orgStatus() === 'off') showToast('اشتراك الجهة متوقف: يمكنك الاطلاع والتصدير فقط'); }, 3000);
 });
 
 $('#loginBtn').addEventListener('click', () => {
@@ -4770,71 +5409,86 @@ $('#loginBtn').addEventListener('click', () => {
     .catch(() => { resultBox.innerHTML = '<div class="checkin-result err">بيانات الدخول غير صحيحة</div>'; });
 });
 
-// ---------- ACCOUNTS (مدير النظام فقط) ----------
+// ---------- ACCOUNTS (مدير النظام فقط): أعضاء إدارة الجهة الحالية ----------
 async function renderAccounts(){
   if(currentRole !== 'admin') return;
   const box = $('#accountsList');
+  if(!orgRef){ box.innerHTML = '<div class="note">اختر جهة أولًا من صفحة «المنصة».</div>'; return; }
   box.innerHTML = '<div class="note">جارٍ التحميل...</div>';
   try{
-    const snap = await db.collection('roles').get();
-    const rows = [];
-    snap.forEach(d => { if(d.id !== '_init') rows.push({ email:d.id, role:d.data().role }); });
+    const snap = await orgRef.collection('members').get();
+    const rows = snap.docs.map(d => ({ uid:d.id, email:d.data().email || '', role:d.data().role }));
     rows.sort((a, b) => a.email.localeCompare(b.email));
-    const me = (auth.currentUser && auth.currentUser.email || '').toLowerCase();
+    const me = auth.currentUser ? auth.currentUser.uid : '';
     box.innerHTML = rows.length ? rows.map(r => `
       <div class="manage-row">
-        <div class="sup-name"><span class="avatar">${esc(r.email.slice(0,2).toUpperCase())}</span><span style="direction:ltr;">${esc(r.email)}</span>${r.email === me ? '<span class="pin-tag">أنت</span>' : ''}</div>
+        <div class="sup-name"><span class="avatar">${esc(r.email.slice(0,2).toUpperCase())}</span><span style="direction:ltr;">${esc(r.email)}</span>${r.uid === me ? '<span class="pin-tag">أنت</span>' : ''}</div>
         <div class="row-actions">
-          <select class="role-sel" data-email="${esc(r.email)}" ${r.email === me ? 'disabled' : ''}>
+          <select class="role-sel" data-uid="${esc(r.uid)}" ${r.uid === me ? 'disabled' : ''}>
             <option value="monitor" ${r.role === 'monitor' ? 'selected' : ''}>مشرف متابعة</option>
             <option value="admin" ${r.role === 'admin' ? 'selected' : ''}>مدير النظام</option>
           </select>
           <button class="icon-btn edit-btn" data-reset="${esc(r.email)}" title="إرسال رابط تغيير كلمة المرور"><svg class="ic sm" aria-hidden="true"><use href="#i-mail"/></svg></button>
-          <button class="icon-btn del-btn" data-remove="${esc(r.email)}" title="إلغاء الصلاحية" ${r.email === me ? 'disabled style="opacity:.4;cursor:not-allowed;"' : ''}><svg class="ic sm" aria-hidden="true"><use href="#i-x"/></svg></button>
+          <button class="icon-btn del-btn" data-remove="${esc(r.uid)}" data-email="${esc(r.email)}" title="إلغاء الصلاحية" ${r.uid === me ? 'disabled style="opacity:.4;cursor:not-allowed;"' : ''}><svg class="ic sm" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
       </div>`).join('') : '<div class="empty-state"><div class="big">لا توجد حسابات</div></div>';
   }catch(e){
-    box.innerHTML = '<div class="checkin-result err">تعذّر تحميل الحسابات. تأكد من تحديث قواعد Firestore.</div>';
+    box.innerHTML = '<div class="checkin-result err">تعذّر تحميل الحسابات. تأكد من نشر قواعد Firestore الجديدة.</div>';
   }
 }
 
+// إنشاء حساب بتطبيق ثانوي حتى لا يخرج المدير من جلسته
+async function createStaffAccount(org, email, pass, role){
+  const by = (auth.currentUser && auth.currentUser.email || '').toLowerCase();
+  let uid = null;
+  try{
+    const secondary = firebase.apps.find(a => a.name === 'secondary') || firebase.initializeApp(firebaseConfig, 'secondary');
+    const cred = await secondary.auth().createUserWithEmailAndPassword(email, pass);
+    uid = cred.user.uid;
+    await secondary.auth().signOut();
+  }catch(e){
+    if(e.code !== 'auth/email-already-in-use') throw e;
+  }
+  if(uid){
+    const b = db.batch();
+    b.set(db.collection('orgs').doc(org).collection('members').doc(uid), { role, email, by });
+    b.set(db.collection('users').doc(uid), { org, role, email });
+    await b.commit();
+    return 'created';
+  }
+  // البريد مسجّل مسبقًا: دعوة تُقبل تلقائيًا عند أول دخول له
+  await db.collection('invites').doc(email).set({ org, role, by });
+  return 'invited';
+}
+
 $('#addAccBtn').addEventListener('click', async () => {
-  if(currentRole !== 'admin'){ showToast('هذه الصلاحية لمدير النظام فقط'); return; }
+  if(currentRole !== 'admin' || !ORG){ showToast('هذه الصلاحية لمدير النظام فقط'); return; }
   const email = $('#newAccEmail').value.trim().toLowerCase();
   const pass = $('#newAccPass').value;
   const role = $('#newAccRole').value;
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ showToast('أدخل بريدًا إلكترونيًا صحيحًا'); return; }
-  let created = false;
+  if(pass.length < 8){ showToast('كلمة المرور ٨ أحرف على الأقل'); return; }
   try{
-    if(pass.length < 6){ showToast('كلمة المرور ٦ أحرف على الأقل'); return; }
-    const secondary = firebase.apps.find(a => a.name === 'secondary') || firebase.initializeApp(firebaseConfig, 'secondary');
-    await secondary.auth().createUserWithEmailAndPassword(email, pass);
-    await secondary.auth().signOut();
-    created = true;
-  }catch(e){
-    if(e.code === 'auth/email-already-in-use'){
-      if(!confirm('هذا البريد مسجّل مسبقًا. تبي تمنحه الصلاحية المحددة بكلمة مروره الحالية؟')) return;
-    } else {
-      showToast(e.code === 'auth/weak-password' ? 'كلمة المرور ضعيفة' : 'تعذّر إنشاء الحساب');
-      return;
-    }
-  }
-  try{
-    await db.collection('roles').doc(email).set({ role, createdBy:(auth.currentUser.email || '').toLowerCase() });
+    const r = await createStaffAccount(ORG, email, pass, role);
     $('#newAccEmail').value = '';
     $('#newAccPass').value = '';
-    showToast(created ? 'تم إنشاء الحساب' : 'تم منح الصلاحية');
+    showToast(r === 'created' ? 'تم إنشاء الحساب' : 'البريد مسجّل مسبقًا: ستُفعَّل صلاحيته عند أول دخول له بكلمة مروره الحالية');
     renderAccounts();
   }catch(e){
-    showToast('تعذّر حفظ الصلاحية');
+    showToast(e && e.code === 'auth/weak-password' ? 'كلمة المرور ضعيفة' : 'تعذّر إنشاء الحساب');
   }
 });
 
 $('#accountsList').addEventListener('change', async e => {
   const sel = e.target.closest('.role-sel');
-  if(!sel || currentRole !== 'admin') return;
+  if(!sel || currentRole !== 'admin' || !orgRef) return;
   try{
-    await db.collection('roles').doc(sel.dataset.email).update({ role: sel.value });
+    const m = orgRef.collection('members').doc(sel.dataset.uid);
+    const cur = (await m.get()).data() || {};
+    const b = db.batch();
+    b.set(m, { role:sel.value, email:cur.email || '', by:cur.by || '' });
+    b.set(db.collection('users').doc(sel.dataset.uid), { org:ORG, role:sel.value, email:cur.email || '' });
+    await b.commit();
     showToast('تم تحديث الصلاحية');
   }catch(err){
     showToast('تعذّر التحديث');
@@ -4843,7 +5497,7 @@ $('#accountsList').addEventListener('change', async e => {
 });
 
 $('#accountsList').addEventListener('click', async e => {
-  if(currentRole !== 'admin') return;
+  if(currentRole !== 'admin' || !orgRef) return;
   const resetBtn = e.target.closest('[data-reset]');
   const rmBtn = e.target.closest('[data-remove]');
   if(resetBtn){
@@ -4853,10 +5507,12 @@ $('#accountsList').addEventListener('click', async e => {
     }catch(err){ showToast('تعذّر الإرسال'); }
   }
   if(rmBtn && !rmBtn.disabled){
-    const email = rmBtn.dataset.remove;
-    if(!confirm('إلغاء صلاحية ' + email + '؟ ما راح يقدر يدخل بعدها.')) return;
+    if(!confirm('إلغاء صلاحية ' + rmBtn.dataset.email + '؟ ما راح يقدر يدخل بعدها.')) return;
     try{
-      await db.collection('roles').doc(email).delete();
+      const b = db.batch();
+      b.delete(orgRef.collection('members').doc(rmBtn.dataset.remove));
+      b.delete(db.collection('users').doc(rmBtn.dataset.remove));
+      await b.commit();
       showToast('تم إلغاء الصلاحية');
       renderAccounts();
     }catch(err){ showToast('تعذّر الإلغاء'); }
@@ -4877,8 +5533,8 @@ function renderAll(){
 }
 
 // ---------- مركز الإشعارات ----------
-// التخزين: مجموعة Firestore اسمها notifs (دائمة وتتزامن بين الأجهزة).
-// to = 'staff' (للمسؤولين: مدير النظام ومشرف المتابعة) أو 'sup:<id>' (لمشرف بعينه).
+// التخزين: orgs/{org}/staffNotifs للإدارة، و orgs/{org}/sups/{supId}/inbox لكل مشرف.
+// to = 'staff' أو 'sup:<id>' يحدد مكان الحفظ فقط ولا يُخزَّن.
 // معرّف الوثيقة محدد مسبقًا لكل حدث، فلا يتكرر الإشعار لنفس الحدث.
 const NTYPES = {
   checkin:  { tone:'success', icon:'user-check',    label:'حضور مشرف',            grp:'staff', generic:'تسجيل حضور' },
@@ -4912,20 +5568,27 @@ function nCfg(){
 }
 
 const _nAttempted = new Set();
+function nRef(to, id){
+  if(!orgRef || !id) return null;
+  if(to === 'staff') return orgRef.collection('staffNotifs').doc(id);
+  if(to && to.startsWith('sup:')) return orgRef.collection('sups').doc(to.slice(4)).collection('inbox').doc(id);
+  return null;
+}
 async function notify(n){
   const cfgKey = n.cfg || n.type;
   if(!nCfg().on[cfgKey]) return;
   if(_nAttempted.has(n.id)) return;
   _nAttempted.add(n.id);
-  const ref = db.collection('notifs').doc(n.id);
+  const ref = nRef(n.to, n.id);
+  if(!ref) return;
   const doc = {
-    to:n.to, type:n.type, tone:n.tone || NTYPES[n.type].tone, title:n.title, body:n.body || '',
+    type:n.type, tone:n.tone || NTYPES[n.type].tone, title:n.title, body:n.body || '',
     supId:n.supId || '', date:n.date || '', ts:new Date().toISOString(),
     read:false, hidden:false, readBy:[], hiddenBy:[]
   };
   try{
     // المسؤول المسجّل يتحقق أولًا حتى لا يعيد إنشاء إشعار موجود، أما المشرف فتمنعه القواعد من الكتابة فوق الموجود
-    if(auth.currentUser){ const s = await ref.get(); if(s.exists) return; }
+    if(orgMode === 'staff'){ const s = await ref.get(); if(s.exists) return; }
     await ref.set(doc);
   }catch(e){ /* موجود مسبقًا أو لا اتصال: يُتجاهل */ }
 }
@@ -4970,6 +5633,8 @@ function nOnRequestDecided(r){
 // ---------- مُقيّم الوقت: تذكير، عدم حضور، طلبات معلّقة ----------
 // يعمل داخل أي صفحة مفتوحة، ولا يعمل والموقع مغلق (لا يوجد خادم خلفي)
 function nEvaluate(){
+  // يعمل على أجهزة الإدارة فقط (تحتاج قراءة كل السجلات)
+  if(orgMode !== 'staff' || orgStatus() !== 'ok') return;
   if(!state.supervisors || !state.supervisors.length) return;
   const now = new Date(), dateStr = fmtDate(now);
   const workDays = (state.settings.workDays && state.settings.workDays.length) ? state.settings.workDays : [0,1,2,3,4];
@@ -4982,6 +5647,7 @@ function nEvaluate(){
   state.supervisors.forEach(sup => {
     const key = sup.id + ':' + dateStr;
     const st = state.records[key], hasIn = !!state.records[key + ':time'];
+    if(st === 'late') nCheckRepeat(sup, dateStr);
     if(hasIn || st === 'excused' || st === 'excusedAbsent' || st === 'absent') return;
     if(nowMin >= startMin - cfg.remindMin && nowMin < startMin + cfg.noshowMin){
       notify({ id:'remind_' + sup.id + '_' + dateStr, to:nSupTo(sup.id), type:'remind', supId:sup.id, date:dateStr, title:'تذكير: يبدأ دوامك الساعة ' + timeAr(state.settings.startTime || '08:00'), body:'سجّل حضورك من صفحة التسجيل' });
@@ -5003,19 +5669,20 @@ let nMode = '', nKey = '', nIdent = '', nUnsub = null, nList = [], nKnown = null
 const nMe = () => ((auth.currentUser && auth.currentUser.email) || '').toLowerCase();
 
 function nSync(){
-  const mode = isAdmin ? 'staff' : (meSup ? 'sup' : '');
-  const key = mode === 'staff' ? 'staff' : (mode === 'sup' ? nSupTo(meSup) : '');
+  const mode = (isAdmin && orgMode === 'staff') ? 'staff' : (meSup ? 'sup' : '');
+  const key = !ORG ? '' : (mode === 'staff' ? 'staff' : (mode === 'sup' ? nSupTo(meSup) : ''));
   const wrap = $('#bellWrap');
   if(wrap) wrap.style.display = mode ? '' : 'none';
   if(!mode && $('#notifs').classList.contains('active')) goTab('checkin');
-  const ident = key + '|' + (mode === 'staff' ? nMe() : '');
+  const ident = (ORG || '') + '|' + key + '|' + (mode === 'staff' ? nMe() : '');
   if(ident === nIdent) return;
   nIdent = ident;
   if(nUnsub){ nUnsub(); nUnsub = null; }
   nKey = key; nMode = mode; nList = []; nKnown = null; nError = false;
   closePop();
   if(!key){ renderNotifUI(); return; }
-  nUnsub = db.collection('notifs').where('to', '==', key).onSnapshot(s => {
+  const col = mode === 'staff' ? orgRef.collection('staffNotifs') : orgRef.collection('sups').doc(meSup).collection('inbox');
+  nUnsub = col.orderBy('ts', 'desc').limit(mode === 'staff' ? 200 : 60).onSnapshot(s => {
     nError = false;
     nList = s.docs.map(d => Object.assign({ id:d.id }, d.data()));
     nArrivals();
@@ -5028,7 +5695,7 @@ async function nPrune(){
   if(nPruned) return; nPruned = true;
   try{
     const cutoff = new Date(Date.now() - N_PRUNE_DAYS * 86400000).toISOString();
-    const s = await db.collection('notifs').where('ts', '<', cutoff).limit(200).get();
+    const s = await orgRef.collection('staffNotifs').where('ts', '<', cutoff).limit(200).get();
     if(s.empty) return;
     const b = db.batch(); s.docs.forEach(d => b.delete(d.ref)); await b.commit();
   }catch(e){ /* لا يؤثر على العمل */ }
@@ -5143,7 +5810,7 @@ async function nMark(ids){
   try{
     const b = db.batch();
     ids.forEach(id => {
-      const ref = db.collection('notifs').doc(id);
+      const ref = nRef(nKey, id);
       b.update(ref, nMode === 'staff' ? { readBy: firebase.firestore.FieldValue.arrayUnion(me) } : { read:true });
     });
     await b.commit();
@@ -5155,7 +5822,7 @@ async function nHide(ids){
   try{
     const b = db.batch();
     ids.forEach(id => {
-      const ref = db.collection('notifs').doc(id);
+      const ref = nRef(nKey, id);
       b.update(ref, nMode === 'staff' ? { hiddenBy: firebase.firestore.FieldValue.arrayUnion(me) } : { hidden:true });
     });
     await b.commit();
@@ -5326,17 +5993,8 @@ $('#dailyDate').value = fmtDate(currentDate);
   updateHijriLabels();
 }
 initRequestForm();
-reqRef.onSnapshot(s => {
-  requests = (s.exists && s.data().list) || [];
-  requestsError = false;
-  renderRequestsAll();
-}, err => {
-  console.error(err);
-  requestsError = true;
-  renderRequestsAll();
-});
 tick();
-loadState();
+renderAll();
 
 </script>
 <script>
