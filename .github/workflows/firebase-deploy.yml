@@ -38,12 +38,27 @@ jobs:
         with:
           node-version: 20
 
-      - name: Deploy hosting and Firestore rules
+      - name: Write the service account key
         if: steps.key.outputs.ready == 'true'
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+
+      - name: Publish Firestore rules
+        if: steps.key.outputs.ready == 'true'
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
         run: |
-          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
-          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          npx --yes firebase-tools@15 deploy --only hosting,firestore:rules --project hadeer-attendance --non-interactive
-          rm -f "$RUNNER_TEMP/sa.json"
+          mkdir -p "$RUNNER_TEMP/rules" && cp .github/scripts/deploy-rules.mjs "$RUNNER_TEMP/rules/"
+          cd "$RUNNER_TEMP/rules" && npm init -y >/dev/null && npm install --silent firebase-admin@13
+          node deploy-rules.mjs "$GITHUB_WORKSPACE/firestore.rules" hadeer-attendance
+
+      - name: Deploy hosting
+        if: steps.key.outputs.ready == 'true'
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: npx --yes firebase-tools@15 deploy --only hosting --project hadeer-attendance --non-interactive
+
+      - name: Remove the key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"
