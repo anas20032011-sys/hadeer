@@ -52,8 +52,16 @@
 بعد أن تطبع الباركود الجديد وتتأكد أن موقع Firebase يعمل عند الجميع، يمكنك إيقافه من:
 GitHub > المستودع > Settings > Pages > Source: None.
 
-## النشر بعد أي تعديل لاحق
-بعد دمج أي تعديل: `firebase deploy --only hosting` (وأضف `,firestore:rules` إن تغيّرت القواعد).
+## النشر التلقائي على Firebase (بلا كمبيوتر)
+المستودع ينشر الموقع والقواعد على Firebase وحده بعد كل دمج في main، عبر GitHub Actions، بشرط سر واحد:
+1. Firebase Console > إعدادات المشروع (الترس) > Service accounts > Generate new private key، فيُنزَّل ملف JSON.
+2. GitHub > المستودع > Settings > Secrets and variables > Actions > New repository secret.
+   الاسم: `FIREBASE_SERVICE_ACCOUNT`، والقيمة: محتوى الملف كاملًا.
+3. احذف الملف من جهازك بعدها، ولا ترسله لأحد: من يملكه يتحكم في مشروع Firebase كله.
+للنشر يدويًا: Actions > Deploy to Firebase > Run workflow.
+
+## النشر اليدوي من كمبيوتر (بديل)
+`firebase deploy --only hosting,firestore:rules`
 
 ## إضافة جهة جديدة للبيع
 من «المنصة والجهات»: المعرّف، الاسم، بريد مديرها، كلمة مرور مؤقتة، ومدة الاشتراك بالأيام.
