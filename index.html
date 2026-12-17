@@ -309,6 +309,9 @@ input:disabled, select:disabled{ background:var(--line-2); color:var(--slate-2);
 .shift-sel{ max-width:150px; }
 .shift-row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
 .shift-row input[type=text]{ flex:1; min-width:120px; }
+.checkin-me{ display:flex; align-items:center; justify-content:center; gap:10px; margin:0 0 10px; font-weight:800; font-size:15px; color:var(--ink); }
+.checkin-me[hidden]{ display:none; }
+.checkin-me button{ border:none; background:none; color:var(--brand-text); font-weight:700; font-size:13.5px; text-decoration:underline; text-underline-offset:3px; padding:4px; }
 .sup-select{ width:100%; height:52px !important; font-size:16px !important; font-weight:800 !important; margin-bottom:10px; border-radius:14px !important; text-align:center; }
 .checkin-result{ margin-top:16px; padding:14px 16px; border-radius:var(--r-sm); font-weight:800; font-size:14px; line-height:1.6; }
 .checkin-result.ok{ background:var(--present-bg); color:var(--present-ink); }
@@ -725,10 +728,11 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
           <div class="today" id="liveDate">—</div>
           <div class="pin-tag" id="checkinOrg" style="display:none; margin:0 auto 10px;"></div>
           <select id="checkinSup" class="sup-select" aria-label="اسم المشرف"><option value="">اختر اسمك</option></select>
+          <div class="checkin-me" id="checkinMe" hidden><span id="checkinMeName"></span><button type="button" id="checkinNotMe">لست أنت؟</button></div>
           <input type="password" id="checkinPin" class="pin-input" placeholder="رمزك السري (٦ أرقام)" maxlength="6" inputmode="numeric" autocomplete="off">
           <button class="primary-btn lg" id="checkinBtn">تسجيل</button>
           <div id="checkinResult"></div>
-          <div class="note">اختر اسمك وأدخل رمزك السري ثم اضغط «تسجيل». الرمز يسلّمه لك المسؤول، ويمكنك تغييره من صفحة «سجلي».</div>
+          <div class="note" id="checkinNote">اختر اسمك وأدخل رمزك السري ثم اضغط «تسجيل». بعد أول تسجيل يحفظ الجهاز اسمك، فتكفيك بعدها كتابة الرمز.</div>
         </div>
       </section>
 
@@ -3790,7 +3794,32 @@ function fillSupSelects(){
     el.innerHTML = '<option value="">اختر اسمك</option>' + list.map(x => '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>').join('');
     if(list.some(x => x.id === keep)) el.value = keep;
   });
+  applyRememberedSup();
 }
+// صفحة التحضير تتذكر اسم المشرف على جهازه، فيكفيه بعدها كتابة الرمز
+const ME_KEY = () => 'hadeer-checkin-sup:' + (ORG || '');
+function rememberedSup(){ try{ return localStorage.getItem(ME_KEY()) || ''; }catch(e){ return ''; } }
+function rememberSup(id){ try{ if(id) localStorage.setItem(ME_KEY(), id); else localStorage.removeItem(ME_KEY()); }catch(e){} }
+function applyRememberedSup(){
+  const sel = $('#checkinSup'), box = $('#checkinMe'); if(!sel || !box) return;
+  const id = rememberedSup();
+  const sup = id && state.supervisors.find(x => x.id === id);
+  if(sup){
+    sel.value = sup.id; sel.hidden = true; box.hidden = false;
+    $('#checkinMeName').textContent = sup.name;
+    $('#checkinPin').placeholder = 'أدخل رمزك السري';
+    $('#checkinNote').textContent = 'أدخل رمزك السري ثم اضغط «تسجيل». الرمز يسلّمه لك المسؤول، ويمكنك تغييره من صفحة «سجلي».';
+  } else {
+    if(id) rememberSup('');
+    sel.hidden = false; box.hidden = true;
+    $('#checkinPin').placeholder = 'رمزك السري (٦ أرقام)';
+    $('#checkinNote').textContent = 'اختر اسمك وأدخل رمزك السري ثم اضغط «تسجيل». بعد أول تسجيل يحفظ الجهاز اسمك، فتكفيك بعدها كتابة الرمز.';
+  }
+}
+$('#checkinNotMe').addEventListener('click', () => {
+  rememberSup(''); $('#checkinSup').value = ''; $('#checkinPin').value = ''; $('#checkinResult').innerHTML = '';
+  applyRememberedSup(); $('#checkinSup').focus();
+});
 const PIN_LOCK_KEY = 'hadeer-pin-fails';
 function pinLockMsg(){
   try{
@@ -3930,6 +3959,7 @@ async function doCheckin(){
     try{ sup = await withTimeout(supSignIn(supId, pin), 20000); }
     catch(e){ if(isWrongPin(e)) pinFail(); show('err', supAuthMsg(e)); return; }
     pinOk();
+    rememberSup(supId); applyRememberedSup();
     try{ await checkinAs(sup, show); }
     finally{ await supSignOut(); }
   });
