@@ -1,0 +1,15 @@
+{
+  "name": "hadeer-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:rules": "firebase emulators:exec --only firestore --project demo-hadeer \"node rules.test.mjs\"",
+    "test:site": "firebase emulators:exec --only firestore,auth --project hadeer-attendance \"node smoke.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "firebase": "^12.19.0",
+    "firebase-tools": "^15.40.0",
+    "jsdom": "^24.1.3"
+  }
+}
