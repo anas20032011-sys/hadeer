@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0A1F44">
+<title>حاضر | تحضير المشرفين ومتابعتهم لجهتك</title>
+<meta name="description" content="حاضر منصة لتحضير المشرفين ومتابعتهم بالتقويم الهجري، لكل جمعية أو حلقة مساحة مستقلة. اطلب اشتراكًا لجهتك.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="حاضر | تحضير المشرفين ومتابعتهم لجهتك">
+<meta property="og:description" content="سجّل الحضور برمز لكل مشرف، وتابع الطلبات، وأصدر تقاريرك بالتقويم الهجري.">
+<meta property="og:image" content="https://hadeer-attendance.web.app/brand/og.png">
+<link rel="icon" type="image/svg+xml" href="brand/favicon.svg">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<style>
+@font-face{font-family:'ThmanyahSerif';src:url(brand/fonts/thmanyahserifdisplay-Medium.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'ThmanyahSerif';src:url(brand/fonts/thmanyahserifdisplay-Bold.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'ThmanyahSerif';src:url(brand/fonts/thmanyahserifdisplay-Black.woff2) format('woff2');font-weight:900;font-display:swap}
+:root{--g950:#06142E;--g900:#0A1F44;--g800:#0F2A5A;--g700:#163A78;--g600:#00A47C;--g500:#00C897;--g100:#DDF5EF;--g50:#EFFAF7;--ink:#0A1F44;--slate:#55617A;--line:#E0E0E0;--canvas:#F5F7FA;--err:#C0392B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'ThmanyahSerif',system-ui,serif;background:var(--canvas);color:var(--ink);line-height:1.75;font-size:16px}
+a{color:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding:0 22px;position:relative;z-index:1}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header.hero{background:radial-gradient(900px 420px at 100% 0%,rgba(0,200,151,.22),transparent 60%),linear-gradient(150deg,var(--g800),var(--g950));color:#fff;padding:28px 0 80px;position:relative;overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:56px}
+.top img{height:40px;display:block}
+.top a.app{color:#fff;text-decoration:none;font-weight:700;font-size:14px;border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:8px 14px}
+.hero h1{font-size:40px;font-weight:900;line-height:1.35;max-width:720px;margin-bottom:14px}
+.hero p{color:rgba(255,255,255,.85);font-size:18px;max-width:640px;margin-bottom:28px}
+.cta{display:inline-flex;align-items:center;gap:8px;background:var(--g500);color:var(--g950);font-weight:900;font-size:17px;padding:14px 26px;border-radius:14px;text-decoration:none;border:0;cursor:pointer;font-family:inherit}
+.cta:hover{background:#19dcae}
+main section{padding:56px 0 8px}
+h2{font-size:28px;font-weight:900;margin-bottom:8px}
+.lead{color:var(--slate);margin-bottom:26px;max-width:680px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.feat{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 1px 2px rgba(10,31,68,.05)}
+.feat .ib{width:46px;height:46px;border-radius:12px;background:var(--g50);color:var(--g600);display:grid;place-items:center;margin-bottom:12px}
+.feat h3{font-size:17px;font-weight:900;margin-bottom:4px}
+.feat p{color:var(--slate);font-size:15px}
+.who{display:flex;flex-wrap:wrap;gap:10px}
+.who span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 18px;font-weight:700}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.steps li{list-style:none;background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--g900);color:var(--g500);font-weight:900;margin-bottom:10px}
+.steps b{display:block;font-size:17px}
+.steps span{color:var(--slate);font-size:15px}
+.form-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:0 10px 30px rgba(10,31,68,.08);max-width:720px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fg .full{grid-column:1/-1}
+label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+label .opt{color:var(--slate);font-weight:500}
+input,select,textarea{width:100%;font:inherit;font-size:16px;border:1px solid #cfd5df;border-radius:12px;padding:11px 14px;background:#fff;color:var(--ink)}
+textarea{min-height:96px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g500);box-shadow:0 0 0 4px rgba(0,200,151,.15)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.msg{margin-top:14px;padding:12px 16px;border-radius:12px;font-weight:700;display:none}
+.msg.ok{display:block;background:var(--g50);color:var(--g600);border:1px solid var(--g100)}
+.msg.err{display:block;background:#fdecea;color:var(--err);border:1px solid #f5c6c0}
+.small{color:var(--slate);font-size:13px;margin-top:12px}
+details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px}
+summary{font-weight:900;cursor:pointer}
+details p{color:var(--slate);margin-top:8px}
+footer{padding:48px 0 40px;color:var(--slate);font-size:14px;text-align:center}
+@media (max-width:640px){.hero h1{font-size:30px}.fg{grid-template-columns:1fr}.form-card{padding:22px}}
+</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m9 15 2 2 4-4"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
+</svg>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="top">
+      <img src="brand/logo-horizontal-white.svg" alt="حاضر">
+      <a class="app" href="./">دخول المنصة</a>
+    </div>
+    <h1>تحضير المشرفين ومتابعتهم، بلا دفاتر ولا مكالمات</h1>
+    <p>حاضر يسجّل حضور مشرفي جمعيتك أو حلقتك برمز سري لكل مشرف، ويحسب التأخير والغياب تلقائيًا، ويعطيك تقارير جاهزة بالتقويم الهجري.</p>
+    <a class="cta" href="#request">اطلب اشتراكًا لجهتك</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>ماذا يقدّم حاضر؟</h2>
+    <p class="lead">كل ما تحتاجه الإدارة لمعرفة من حضر ومتى، في صفحة واحدة تعمل من الجوال أو الحاسب.</p>
+    <div class="grid">
+      <div class="feat"><div class="ib"><svg class="ic"><use href="#i-check"/></svg></div><h3>تسجيل حضور موثوق</h3><p>يختار المشرف اسمه ويُدخل رمزه السري المكوّن من ٦ أرقام، ويُسجَّل الوقت من الخادم لا من جواله.</p></div>
+      <div class="feat"><div class="ib"><svg class="ic"><use href="#i-map"/></svg></div><h3>باركود وتقييد بالموقع</h3><p>اطبع باركود جهتك عند المدخل، وحدّد نطاقًا جغرافيًا لا يُقبل التسجيل خارجه.</p></div>
+      <div class="feat"><div class="ib"><svg class="ic"><use href="#i-cal"/></svg></div><h3>تقارير بالتقويم الهجري</h3><p>تقرير لأي فترة تختارها، مع تصدير Excel وطباعة PDF ومشاركة الملخص عبر واتساب.</p></div>
+      <div class="feat"><div class="ib"><svg class="ic"><use href="#i-inbox"/></svg></div><h3>طلبات الإجازة والاستئذان</h3><p>يرفع المشرف طلبه من صفحته، وتوافق الإدارة أو ترفض، وينعكس القرار على السجل تلقائيًا.</p></div>
+      <div class="feat"><div class="ib"><svg class="ic"><use href="#i-clock"/></svg></div><h3>دوامات متعددة</h3><p>فترة صباحية ومسائية أو أكثر، ولكل مشرف دوامه الذي يُحسب عليه التأخير.</p></div>
+      <div class="feat"><div class="ib"><svg class="ic"><use href="#i-bell"/></svg></div><h3>تنبيهات فورية</h3><p>تذكير قبل الدوام، وتنبيه للإدارة عند التأخر أو عدم الحضور، وإغلاق تلقائي لليوم.</p></div>
+      <div class="feat"><div class="ib"><svg class="ic"><use href="#i-sheet"/></svg></div><h3>إعداد سريع</h3><p>استورد قائمة المشرفين من ملف Excel، وتُولَّد لهم رموزهم في دقائق.</p></div>
+      <div class="feat"><div class="ib"><svg class="ic"><use href="#i-lock"/></svg></div><h3>مساحة مستقلة وسجل تعديلات</h3><p>بيانات كل جهة منفصلة عن غيرها، وكل تعديل من الإدارة يُحفظ بوقته وصاحبه.</p></div>
+      <div class="feat"><div class="ib"><svg class="ic"><use href="#i-phone"/></svg></div><h3>يعمل كتطبيق</h3><p>لا يحتاج تنزيلًا من متجر، ويمكن تثبيته على الشاشة الرئيسية للجوال.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>لمن صُمّم؟</h2>
+    <p class="lead">لكل جهة لديها مشرفون بدوام محدد وتحتاج متابعة حضورهم.</p>
+    <div class="who"><span>جمعيات تحفيظ القرآن</span><span>الحلقات والمساجد</span><span>المراكز والدور النسائية</span><span>الجمعيات الخيرية</span><span>المدارس والمعاهد</span></div>
+  </section>
+
+  <section>
+    <h2>كيف تبدأ؟</h2>
+    <ol class="steps">
+      <li><b>أرسل طلبك</b><span>املأ النموذج أدناه، ونتواصل معك لتأكيد التفاصيل.</span></li>
+      <li><b>نجهّز مساحة جهتك</b><span>تحصل على رابط خاص بجهتك وحساب لمدير النظام.</span></li>
+      <li><b>أضف مشرفيك وابدأ</b><span>استورد القائمة، واطبع الباركود، ويبدأ التحضير من اليوم نفسه.</span></li>
+    </ol>
+  </section>
+
+  <section id="request">
+    <h2>اطلب اشتراكًا</h2>
+    <p class="lead">أخبرنا عن جهتك، وسنتواصل معك على رقم الجوال الذي تكتبه.</p>
+    <form class="form-card" id="leadForm" novalidate>
+      <div class="fg">
+        <div class="full"><label for="lOrg">اسم الجهة</label><input id="lOrg" maxlength="80" required autocomplete="organization"></div>
+        <div><label for="lName">اسم المسؤول</label><input id="lName" maxlength="60" required autocomplete="name"></div>
+        <div><label for="lPhone">رقم الجوال</label><input id="lPhone" maxlength="20" required inputmode="tel" autocomplete="tel" dir="ltr" placeholder="05xxxxxxxx"></div>
+        <div><label for="lCity">المدينة <span class="opt">(اختياري)</span></label><input id="lCity" maxlength="40"></div>
+        <div><label for="lSize">عدد المشرفين تقريبًا</label>
+          <select id="lSize" required><option value="">اختر</option><option>أقل من ١٠</option><option>من ١٠ إلى ٣٠</option><option>من ٣١ إلى ١٠٠</option><option>أكثر من ١٠٠</option></select></div>
+        <div class="full"><label for="lNote">ملاحظات <span class="opt">(اختياري)</span></label><textarea id="lNote" maxlength="500" placeholder="مثال: لدينا فترتان صباحية ومسائية"></textarea></div>
+        <div class="hp" aria-hidden="true"><label for="lWeb">اترك هذا الحقل فارغًا</label><input id="lWeb" tabindex="-1" autocomplete="off"></div>
+      </div>
+      <button class="cta" id="lSend" type="submit" style="margin-top:18px;">إرسال الطلب</button>
+      <div class="msg" id="lMsg" role="status"></div>
+      <div class="small">نستخدم هذه البيانات للتواصل معك بخصوص طلبك فقط.</div>
+    </form>
+  </section>
+
+  <section>
+    <h2>أسئلة شائعة</h2>
+    <details><summary>هل يحتاج المشرفون إلى تنزيل تطبيق؟</summary><p>لا. يكفي فتح رابط جهتك أو مسح الباركود من الجوال، ويمكن تثبيته على الشاشة الرئيسية لمن يريد.</p></details>
+    <details><summary>هل يستطيع المشرف تسجيل حضوره من بيته؟</summary><p>إذا فعّلت الإدارة تقييد الموقع، لا يُقبل التسجيل إلا من داخل النطاق المحدد حول مقر الجهة.</p></details>
+    <details><summary>هل يُحتسب التأخير بوقت جوال المشرف؟</summary><p>لا. وقت الحضور يُسجَّل من خادم Firebase، فلا يؤثر تغيير ساعة الجوال.</p></details>
+    <details><summary>هل يرى غيري بيانات جهتي؟</summary><p>لا. لكل جهة مساحة منفصلة، ولا يصل إليها إلا حسابات إدارتها.</p></details>
+  </section>
+</main>
+<footer><div class="wrap">حاضر — منصة تحضير ومتابعة المشرفين · <a href="./">دخول المنصة</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.13.1/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.13.1/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  const firebaseConfig = {
+    apiKey: "AIzaSyDUWr83DcHhXndF79v4yyph041GoVCr1J4",
+    authDomain: "hadeer-attendance.firebaseapp.com",
+    projectId: "hadeer-attendance",
+    storageBucket: "hadeer-attendance.firebasestorage.app",
+    messagingSenderId: "247535308843",
+    appId: "1:247535308843:web:ef95059118d08d66801a6e"
+  };
+  const $ = s => document.querySelector(s);
+  const clean = (v, n) => String(v || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const toLatin = v => String(v || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+  const show = (cls, m) => { const b = $('#lMsg'); b.className = 'msg ' + cls; b.textContent = m; };
+  let db = null;
+  try{ firebase.initializeApp(firebaseConfig); db = firebase.firestore(); }catch(e){ console.error(e); }
+  let sent = false;
+  $('#leadForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if(sent) return;
+    if($('#lWeb').value){ show('ok', 'تم استلام طلبك، وسنتواصل معك قريبًا.'); return; }
+    const d = {
+      org:clean($('#lOrg').value, 80),
+      name:clean($('#lName').value, 60),
+      phone:toLatin($('#lPhone').value).replace(/[^\d+]/g, '').slice(0, 20),
+      city:clean($('#lCity').value, 40),
+      size:$('#lSize').value,
+      note:clean($('#lNote').value, 500)
+    };
+    if(!d.org || !d.name){ show('err', 'اكتب اسم الجهة واسم المسؤول'); return; }
+    if(!/^\+?\d{9,15}$/.test(d.phone)){ show('err', 'اكتب رقم جوال صحيحًا'); return; }
+    if(!d.size){ show('err', 'اختر عدد المشرفين التقريبي'); return; }
+    if(!db){ show('err', 'تعذّر الاتصال، حاول مرة أخرى بعد قليل'); return; }
+    const btn = $('#lSend'); btn.disabled = true; show('ok', 'جارٍ الإرسال...');
+    try{
+      await db.collection('leads').add(Object.assign(d, { status:'new', createdAt:firebase.firestore.FieldValue.serverTimestamp() }));
+      sent = true;
+      $('#leadForm').querySelectorAll('input,select,textarea').forEach(x => { x.disabled = true; });
+      show('ok', 'تم استلام طلبك، وسنتواصل معك على الرقم ' + d.phone + ' قريبًا. شكرًا لك.');
+    }catch(err){
+      console.error(err);
+      btn.disabled = false;
+      show('err', 'تعذّر إرسال الطلب، تحقق من الإنترنت وحاول مرة أخرى');
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -14,16 +14,24 @@ const S = (startMin) => ({ startMin, endMin: 900, grace: 15, tz, workDays: [0,1,
 
 await env.withSecurityRulesDisabled(async c => {
   const db = c.firestore();
-  await setDoc(doc(db, 'orgs/a'), { name: 'جمعية', active: true, s: S(localNow - 5) });
+  const shifts = {
+    late1: { name: 'متأخر', startTime: '09:00', endTime: '15:00', startMin: localNow - 60, endMin: 900 },
+    eve: { name: 'مسائي', startTime: '12:00', endTime: '18:00', startMin: localNow + 120, endMin: localNow + 400 }
+  };
+  await setDoc(doc(db, 'orgs/a'), { name: 'جمعية', active: true, s: Object.assign(S(localNow - 5), { shifts }) });
   await setDoc(doc(db, 'orgs/b'), { name: 'متأخرة', active: true, s: S(localNow - 60) });
   await setDoc(doc(db, 'orgs/x'), { name: 'منتهية', active: true, expiresAt: Timestamp.fromDate(new Date(Date.now() - 86400000)), s: S(localNow - 5) });
   for (const o of ['a', 'b', 'x']) {
     await setDoc(doc(db, `orgs/${o}/members/admin1`), { role: 'admin', email: 'a@a.com' });
-    await setDoc(doc(db, `orgs/${o}/sups/SUP1aaaa`), { name: 'أحمد' });
+    await setDoc(doc(db, `orgs/${o}/sups/SUP1aaaa`), { name: 'أحمد', login: 'sup-1@x.app', uid: 'S1' + o });
     await setDoc(doc(db, `orgs/${o}/sups/SUP2bbbb`), { name: 'خالد' });
-    await setDoc(doc(db, `orgs/${o}/pins/KEY1`), { supId: 'SUP1aaaa' });
-    await setDoc(doc(db, `orgs/${o}/supPins/SUP1aaaa`), { pin: '1234' });
+    await setDoc(doc(db, `supAccounts/S1${o}`), { org: o, supId: 'SUP1aaaa' });
   }
+  await setDoc(doc(db, 'orgs/a/sups/SUP3cccc'), { name: 'سالم', shift: 'late1' });
+  await setDoc(doc(db, 'orgs/a/sups/SUP4dddd'), { name: 'فهد', shift: 'eve' });
+  await setDoc(doc(db, 'supAccounts/S2a'), { org: 'a', supId: 'SUP2bbbb' });
+  await setDoc(doc(db, 'supAccounts/S3a'), { org: 'a', supId: 'SUP3cccc' });
+  await setDoc(doc(db, 'supAccounts/S4a'), { org: 'a', supId: 'SUP4dddd' });
   await setDoc(doc(db, 'orgs/a/members/mon1'), { role: 'monitor', email: 'm@a.com' });
   await setDoc(doc(db, 'roles/legacy@x.com'), { role: 'admin' });
   await setDoc(doc(db, 'roles/legacy2@x.com'), { role: 'admin' });
@@ -38,6 +46,10 @@ const stranger = env.authenticatedContext('evil', { email: 'evil@x.com' }).fires
 const legacy = env.authenticatedContext('L1', { email: 'Legacy@x.com' }).firestore();
 const legacy2 = env.authenticatedContext('L2', { email: 'legacy2@x.com' }).firestore();
 const inv = env.authenticatedContext('INV', { email: 'inv@x.com' }).firestore();
+// حسابات المشرفين: S1a = أحمد في الجهة a، وهكذا
+const sup = id => env.authenticatedContext(id, { email: `sup-${id.toLowerCase()}@hadeer-attendance.firebaseapp.com` }).firestore();
+const s1a = sup('S1a'), s1b = sup('S1b'), s1x = sup('S1x'), s2a = sup('S2a'), s3a = sup('S3a'), s4a = sup('S4a');
+const unmapped = sup('NOMAP');
 
 let pass = 0, fail = 0;
 async function t(name, p, ok) {
@@ -46,51 +58,83 @@ async function t(name, p, ok) {
 }
 const rec = (supId, st, extra = {}) => Object.assign({ supId, date: today, st, in: '10:00', inAt: serverTimestamp(), src: 'pin' }, extra);
 
-// قراءة عامة
+// قراءة عامة: أسماء المشرفين عامة بلا أسرار، والسجلات لا
 await t('pub get org', getDoc(doc(pub, 'orgs/a')), true);
 await t('pub list orgs', getDocs(collection(pub, 'orgs')), false);
 await t('pub get sup', getDoc(doc(pub, 'orgs/a/sups/SUP1aaaa')), true);
-await t('pub list sups', getDocs(collection(pub, 'orgs/a/sups')), false);
-await t('pub get pin', getDoc(doc(pub, 'orgs/a/pins/KEY1')), true);
-await t('pub list pins', getDocs(collection(pub, 'orgs/a/pins')), false);
-await t('pub read supPins', getDoc(doc(pub, 'orgs/a/supPins/SUP1aaaa')), false);
-await t('mon read supPins', getDoc(doc(mon, 'orgs/a/supPins/SUP1aaaa')), false);
-await t('admin read supPins', getDoc(doc(admin, 'orgs/a/supPins/SUP1aaaa')), true);
+await t('pub list sups', getDocs(collection(pub, 'orgs/a/sups')), true);
 await t('pub list recs', getDocs(collection(pub, 'orgs/a/recs')), false);
+await t('pub get rec', getDoc(doc(pub, `orgs/a/recs/${today}_SUP1aaaa`)), false);
 await t('stranger list recs', getDocs(collection(stranger, 'orgs/a/recs')), false);
-await t('stranger list sups', getDocs(collection(stranger, 'orgs/a/sups')), false);
 await t('stranger write sup', setDoc(doc(stranger, 'orgs/a/sups/EVIL1234'), { name: 'x' }), false);
 await t('admin other org', getDocs(collection(admin, 'orgs/b/recs')), true);
 const other = env.authenticatedContext('adminB', {}).firestore();
 await t('non-member other org', getDocs(collection(other, 'orgs/a/recs')), false);
 
-// التحضير بالرمز
-await t('fake time', setDoc(doc(pub, `orgs/a/recs/${today}_SUP1aaaa`), rec('SUP1aaaa', 'present', { inAt: Timestamp.fromDate(new Date(Date.now() - 3600000)) })), false);
-await t('wrong date', setDoc(doc(pub, `orgs/a/recs/2020-01-01_SUP1aaaa`), rec('SUP1aaaa', 'present', { date: '2020-01-01' })), false);
-await t('unknown sup', setDoc(doc(pub, `orgs/a/recs/${today}_NOPE1234`), rec('NOPE1234', 'present')), false);
-await t('extra field', setDoc(doc(pub, `orgs/a/recs/${today}_SUP1aaaa`), rec('SUP1aaaa', 'present', { edit: 'x' })), false);
-await t('checkin present', setDoc(doc(pub, `orgs/a/recs/${today}_SUP1aaaa`), rec('SUP1aaaa', 'present')), true);
-await t('checkin again', setDoc(doc(pub, `orgs/a/recs/${today}_SUP1aaaa`), rec('SUP1aaaa', 'present')), false);
-await t('late claims present', setDoc(doc(pub, `orgs/b/recs/${today}_SUP1aaaa`), rec('SUP1aaaa', 'present')), false);
-await t('late claims late', setDoc(doc(pub, `orgs/b/recs/${today}_SUP1aaaa`), rec('SUP1aaaa', 'late')), true);
-await t('expired org checkin', setDoc(doc(pub, `orgs/x/recs/${today}_SUP1aaaa`), rec('SUP1aaaa', 'present')), false);
-await t('checkout fake st', updateDoc(doc(pub, `orgs/a/recs/${today}_SUP1aaaa`), { out: '11:00', outAt: serverTimestamp(), st: 'excused' }), false);
-await t('checkout', updateDoc(doc(pub, `orgs/a/recs/${today}_SUP1aaaa`), { out: '11:00', outAt: serverTimestamp() }), true);
-await t('checkout twice', updateDoc(doc(pub, `orgs/a/recs/${today}_SUP1aaaa`), { out: '12:00', outAt: serverTimestamp() }), false);
-await t('pub delete rec', deleteDoc(doc(pub, `orgs/a/recs/${today}_SUP1aaaa`)), false);
-await t('pub get rec', getDoc(doc(pub, `orgs/a/recs/${today}_SUP1aaaa`)), true);
+// ربط حسابات المشرفين
+await t('sup get own mapping', getDoc(doc(s1a, 'supAccounts/S1a')), true);
+await t('sup get other mapping', getDoc(doc(s1a, 'supAccounts/S2a')), false);
+await t('pub get mapping', getDoc(doc(pub, 'supAccounts/S1a')), false);
+await t('list mappings', getDocs(collection(admin, 'supAccounts')), false);
+await t('sup map self to other sup', setDoc(doc(unmapped, 'supAccounts/NOMAP'), { org: 'a', supId: 'SUP2bbbb' }), false);
+await t('sup remap self', updateDoc(doc(s1a, 'supAccounts/S1a'), { supId: 'SUP2bbbb' }), false);
+await t('mon create mapping', setDoc(doc(mon, 'supAccounts/NEWU1'), { org: 'a', supId: 'SUP2bbbb' }), false);
+await t('admin create mapping', setDoc(doc(admin, 'supAccounts/NEWU1'), { org: 'a', supId: 'SUP2bbbb' }), true);
+await t('admin mapping extra key', setDoc(doc(admin, 'supAccounts/NEWU2'), { org: 'a', supId: 'SUP2bbbb', role: 'admin' }), false);
+await t('admin delete mapping', deleteDoc(doc(admin, 'supAccounts/NEWU1')), true);
+const adminB = env.authenticatedContext('adminOnlyB', { email: 'b@b.com' }).firestore();
+await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'orgs/b/members/adminOnlyB'), { role: 'admin', email: 'b@b.com' }));
+await t('other org admin hijack mapping', setDoc(doc(adminB, 'supAccounts/S1a'), { org: 'b', supId: 'SUP1aaaa' }), false);
+await t('other org admin delete mapping', deleteDoc(doc(adminB, 'supAccounts/S1a')), false);
+
+// التحضير بحساب المشرف
+await t('pub checkin without account', setDoc(doc(pub, `orgs/a/recs/${today}_SUP1aaaa`), rec('SUP1aaaa', 'present')), false);
+await t('unmapped account checkin', setDoc(doc(unmapped, `orgs/a/recs/${today}_SUP1aaaa`), rec('SUP1aaaa', 'present')), false);
+await t('sup checkin for another sup', setDoc(doc(s2a, `orgs/a/recs/${today}_SUP1aaaa`), rec('SUP1aaaa', 'present')), false);
+await t('sup of org b in org a', setDoc(doc(s1b, `orgs/a/recs/${today}_SUP1aaaa`), rec('SUP1aaaa', 'present')), false);
+await t('fake time', setDoc(doc(s1a, `orgs/a/recs/${today}_SUP1aaaa`), rec('SUP1aaaa', 'present', { inAt: Timestamp.fromDate(new Date(Date.now() - 3600000)) })), false);
+await t('wrong date', setDoc(doc(s1a, `orgs/a/recs/2020-01-01_SUP1aaaa`), rec('SUP1aaaa', 'present', { date: '2020-01-01' })), false);
+await t('extra field', setDoc(doc(s1a, `orgs/a/recs/${today}_SUP1aaaa`), rec('SUP1aaaa', 'present', { edit: 'x' })), false);
+await t('sup get own rec (missing)', getDoc(doc(s1a, `orgs/a/recs/${today}_SUP1aaaa`)), true);
+await t('sup get other rec', getDoc(doc(s1a, `orgs/a/recs/${today}_SUP2bbbb`)), false);
+await t('checkin present', setDoc(doc(s1a, `orgs/a/recs/${today}_SUP1aaaa`), rec('SUP1aaaa', 'present')), true);
+await t('sup get own rec', getDoc(doc(s1a, `orgs/a/recs/${today}_SUP1aaaa`)), true);
+await t('sup list recs', getDocs(collection(s1a, 'orgs/a/recs')), false);
+await t('checkin again', setDoc(doc(s1a, `orgs/a/recs/${today}_SUP1aaaa`), rec('SUP1aaaa', 'present')), false);
+await t('late claims present', setDoc(doc(s1b, `orgs/b/recs/${today}_SUP1aaaa`), rec('SUP1aaaa', 'present')), false);
+await t('late claims late', setDoc(doc(s1b, `orgs/b/recs/${today}_SUP1aaaa`), rec('SUP1aaaa', 'late')), true);
+await t('expired org checkin', setDoc(doc(s1x, `orgs/x/recs/${today}_SUP1aaaa`), rec('SUP1aaaa', 'present')), false);
+// الدوامات: يُحسب التأخير على دوام المشرف لا على الدوام العام
+await t('shift late claims present', setDoc(doc(s3a, `orgs/a/recs/${today}_SUP3cccc`), rec('SUP3cccc', 'present')), false);
+await t('shift late claims late', setDoc(doc(s3a, `orgs/a/recs/${today}_SUP3cccc`), rec('SUP3cccc', 'late')), true);
+await t('evening shift too early', setDoc(doc(s4a, `orgs/a/recs/${today}_SUP4dddd`), rec('SUP4dddd', 'late')), false);
+await t('checkout by other sup', updateDoc(doc(s2a, `orgs/a/recs/${today}_SUP1aaaa`), { out: '11:00', outAt: serverTimestamp() }), false);
+await t('checkout fake st', updateDoc(doc(s1a, `orgs/a/recs/${today}_SUP1aaaa`), { out: '11:00', outAt: serverTimestamp(), st: 'excused' }), false);
+await t('checkout', updateDoc(doc(s1a, `orgs/a/recs/${today}_SUP1aaaa`), { out: '11:00', outAt: serverTimestamp() }), true);
+await t('checkout twice', updateDoc(doc(s1a, `orgs/a/recs/${today}_SUP1aaaa`), { out: '12:00', outAt: serverTimestamp() }), false);
+await t('sup delete rec', deleteDoc(doc(s1a, `orgs/a/recs/${today}_SUP1aaaa`)), false);
 // سجل استئذان مسبق ثم دخول
 await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), `orgs/a/recs/${today}_SUP2bbbb`), { supId: 'SUP2bbbb', date: today, perm: '13:00' }));
-await t('checkin onto perm', updateDoc(doc(pub, `orgs/a/recs/${today}_SUP2bbbb`), { st: 'present', in: '10:00', inAt: serverTimestamp(), src: 'pin' }), true);
-await t('earlyLeave with perm', updateDoc(doc(pub, `orgs/a/recs/${today}_SUP2bbbb`), { out: '13:00', outAt: serverTimestamp(), st: 'earlyLeave' }), true);
+await t('checkin onto perm by other', updateDoc(doc(s1a, `orgs/a/recs/${today}_SUP2bbbb`), { st: 'present', in: '10:00', inAt: serverTimestamp(), src: 'pin' }), false);
+await t('checkin onto perm', updateDoc(doc(s2a, `orgs/a/recs/${today}_SUP2bbbb`), { st: 'present', in: '10:00', inAt: serverTimestamp(), src: 'pin' }), true);
+await t('earlyLeave with perm', updateDoc(doc(s2a, `orgs/a/recs/${today}_SUP2bbbb`), { out: '13:00', outAt: serverTimestamp(), st: 'earlyLeave' }), true);
 
 // الإدارة
 await t('mon staff rec', setDoc(doc(mon, `orgs/a/recs/2026-01-01_SUP1aaaa`), { supId: 'SUP1aaaa', date: '2026-01-01', st: 'absent' }), true);
 await t('mon bad id rec', setDoc(doc(mon, `orgs/a/recs/2026-01-02_SUP2bbbb`), { supId: 'SUP1aaaa', date: '2026-01-02', st: 'absent' }), false);
 await t('mon add sup', setDoc(doc(mon, 'orgs/a/sups/NEW12345'), { name: 'س' }), false);
-await t('admin add sup', setDoc(doc(admin, 'orgs/a/sups/NEW12345'), { name: 'سعد' }), true);
+await t('admin add sup', setDoc(doc(admin, 'orgs/a/sups/NEW12345'), { name: 'سعد', createdAt: '2026', login: 'sup-new@x.app', uid: 'U9', shift: 'late1' }), true);
+await t('admin sup bad shift id', setDoc(doc(admin, 'orgs/a/sups/NEW32345'), { name: 'سعد', shift: 'Bad Shift!' }), false);
+await t('admin sup pin field', setDoc(doc(admin, 'orgs/a/sups/NEW42345'), { name: 'سعد', pin: '123456' }), false);
+{ const b = writeBatch(admin);
+  b.set(doc(admin, 'orgs/a/sups/NEW52345'), { name: 'ماجد', createdAt: '2026', login: 'sup-m@x.app', uid: 'U10' });
+  b.set(doc(admin, 'supAccounts/U10'), { org: 'a', supId: 'NEW52345' });
+  await t('admin add sup with account (batch)', b.commit(), true); }
 await t('admin xss name', setDoc(doc(admin, 'orgs/a/sups/NEW22345'), { name: '<img src=x onerror=alert(1)>' }), false);
-await t('admin pin', setDoc(doc(admin, 'orgs/a/pins/KEY9'), { supId: 'NEW12345' }), true);
+await t('admin shifts settings', updateDoc(doc(admin, 'orgs/a'), { 's.shifts': { abc: { name: 'x', startTime: '08:00', endTime: '12:00', startMin: 480, endMin: 720 } } }), true);
+await t('admin shifts not map', updateDoc(doc(admin, 'orgs/a'), { 's.shifts': 'x' }), false);
+// أعد الدوامات للاختبارات التالية
+await env.withSecurityRulesDisabled(c => updateDoc(doc(c.firestore(), 'orgs/a'), { 's.shifts': { late1: { name: 'متأخر', startTime: '09:00', endTime: '15:00', startMin: localNow - 60, endMin: 900 } } }));
 await t('admin settings', updateDoc(doc(admin, 'orgs/a'), { 's.grace': 20 }), true);
 await t('admin activate self', updateDoc(doc(admin, 'orgs/a'), { active: true, expiresAt: null }), false);
 await t('mon settings', updateDoc(doc(mon, 'orgs/a'), { 's.grace': 25 }), false);
@@ -114,28 +158,69 @@ await t('admin demote self', updateDoc(doc(admin, 'orgs/a/members/admin1'), { ro
 
 // الطلبات
 { const r = { supId: 'SUP1aaaa', supName: 'أحمد', type: 'leave', from: today, to: today, time: '', reason: 'سفر', status: 'pending', createdAt: new Date().toISOString() };
-  const b = writeBatch(pub); b.set(doc(pub, 'orgs/a/reqs/R1'), r); b.set(doc(pub, 'orgs/a/sups/SUP1aaaa/reqs/R1'), r);
-  await t('pub request both', b.commit(), true);
-  await t('pub request only staff copy', setDoc(doc(pub, 'orgs/a/reqs/R2'), r), false);
-  const b2 = writeBatch(pub); b2.set(doc(pub, 'orgs/a/reqs/R3'), Object.assign({}, r, { status: 'approved' })); b2.set(doc(pub, 'orgs/a/sups/SUP1aaaa/reqs/R3'), Object.assign({}, r, { status: 'approved' }));
-  await t('pub request approved', b2.commit(), false);
-  await t('pub list own reqs', getDocs(collection(pub, 'orgs/a/sups/SUP1aaaa/reqs')), true);
-  await t('pub list staff reqs', getDocs(collection(pub, 'orgs/a/reqs')), false);
-  await t('pub decide', updateDoc(doc(pub, 'orgs/a/sups/SUP1aaaa/reqs/R1'), { status: 'approved' }), false);
+  const both = (fs, id, x) => { const b = writeBatch(fs); b.set(doc(fs, `orgs/a/reqs/${id}`), x); b.set(doc(fs, `orgs/a/sups/${x.supId}/reqs/${id}`), x); return b.commit(); };
+  await t('pub request both', both(pub, 'R0', r), false);
+  await t('sup request for other sup', both(s2a, 'R9', r), false);
+  await t('sup request both', both(s1a, 'R1', r), true);
+  await t('sup request only staff copy', setDoc(doc(s1a, 'orgs/a/reqs/R2'), r), false);
+  await t('sup request approved', both(s1a, 'R3', Object.assign({}, r, { status: 'approved' })), false);
+  await t('sup list own reqs', getDocs(collection(s1a, 'orgs/a/sups/SUP1aaaa/reqs')), true);
+  await t('sup list other reqs', getDocs(collection(s2a, 'orgs/a/sups/SUP1aaaa/reqs')), false);
+  await t('pub list own reqs', getDocs(collection(pub, 'orgs/a/sups/SUP1aaaa/reqs')), false);
+  await t('sup list staff reqs', getDocs(collection(s1a, 'orgs/a/reqs')), false);
+  await t('sup decide', updateDoc(doc(s1a, 'orgs/a/sups/SUP1aaaa/reqs/R1'), { status: 'approved' }), false);
   await t('mon decide', updateDoc(doc(mon, 'orgs/a/reqs/R1'), { status: 'approved' }), true); }
 
 // الإشعارات
 { const n = { type: 'checkin', tone: 'success', title: 'حضور', body: '', supId: 'SUP1aaaa', date: today, ts: new Date().toISOString(), read: false, hidden: false, readBy: [], hiddenBy: [] };
-  await t('pub staff notif', setDoc(doc(pub, 'orgs/a/staffNotifs/N1'), n), true);
-  await t('pub read staff notifs', getDocs(collection(pub, 'orgs/a/staffNotifs')), false);
+  await t('pub staff notif', setDoc(doc(pub, 'orgs/a/staffNotifs/N0'), n), false);
+  await t('other org sup staff notif', setDoc(doc(s1b, 'orgs/a/staffNotifs/N0'), n), false);
+  await t('sup staff notif', setDoc(doc(s1a, 'orgs/a/staffNotifs/N1'), n), true);
+  await t('sup read staff notifs', getDocs(collection(s1a, 'orgs/a/staffNotifs')), false);
   await t('mon read staff notifs', getDocs(collection(mon, 'orgs/a/staffNotifs')), true);
-  await t('pub inbox', setDoc(doc(pub, 'orgs/a/sups/SUP1aaaa/inbox/N1'), n), true);
-  await t('pub inbox mark read', updateDoc(doc(pub, 'orgs/a/sups/SUP1aaaa/inbox/N1'), { read: true }), true);
-  await t('pub inbox change title', updateDoc(doc(pub, 'orgs/a/sups/SUP1aaaa/inbox/N1'), { title: 'x' }), false);
-  await t('pub inbox overwrite', setDoc(doc(pub, 'orgs/a/sups/SUP1aaaa/inbox/N1'), Object.assign({}, n, { title: 'مزيف' })), false); }
+  await t('pub inbox', setDoc(doc(pub, 'orgs/a/sups/SUP1aaaa/inbox/N0'), n), false);
+  await t('sup inbox of other', setDoc(doc(s2a, 'orgs/a/sups/SUP1aaaa/inbox/N0'), n), false);
+  await t('sup inbox', setDoc(doc(s1a, 'orgs/a/sups/SUP1aaaa/inbox/N1'), n), true);
+  await t('sup read inbox', getDocs(collection(s1a, 'orgs/a/sups/SUP1aaaa/inbox')), true);
+  await t('pub read inbox', getDocs(collection(pub, 'orgs/a/sups/SUP1aaaa/inbox')), false);
+  await t('other sup read inbox', getDocs(collection(s2a, 'orgs/a/sups/SUP1aaaa/inbox')), false);
+  await t('sup inbox mark read', updateDoc(doc(s1a, 'orgs/a/sups/SUP1aaaa/inbox/N1'), { read: true }), true);
+  await t('sup inbox change title', updateDoc(doc(s1a, 'orgs/a/sups/SUP1aaaa/inbox/N1'), { title: 'x' }), false);
+  await t('mon inbox', setDoc(doc(mon, 'orgs/a/sups/SUP1aaaa/inbox/N2'), n), true); }
+
+// سجل التعديلات
+{ const l = (by, extra = {}) => Object.assign({ ts: serverTimestamp(), by, kind: 'rec', text: 'أحمد، يوم 2026-01-01: الحالة إلى «غائب»' }, extra);
+  await t('mon log', setDoc(doc(mon, 'orgs/a/log/L1'), l('m@a.com')), true);
+  await t('mon log fake by', setDoc(doc(mon, 'orgs/a/log/L2'), l('a@a.com')), false);
+  await t('mon log fake time', setDoc(doc(mon, 'orgs/a/log/L3'), l('m@a.com', { ts: Timestamp.fromDate(new Date(2020, 0, 1)) })), false);
+  await t('mon log bad kind', setDoc(doc(mon, 'orgs/a/log/L4'), l('m@a.com', { kind: 'hack' })), false);
+  await t('mon log html', setDoc(doc(mon, 'orgs/a/log/L5'), l('m@a.com', { text: '<b>x</b>' })), false);
+  await t('admin edit log', updateDoc(doc(admin, 'orgs/a/log/L1'), { text: 'لا شيء' }), false);
+  await t('admin delete log', deleteDoc(doc(admin, 'orgs/a/log/L1')), false);
+  await t('mon read log', getDocs(collection(mon, 'orgs/a/log')), true);
+  await t('sup read log', getDocs(collection(s1a, 'orgs/a/log')), false);
+  await t('sup write log', setDoc(doc(s1a, 'orgs/a/log/L6'), l('sup-s1a@hadeer-attendance.firebaseapp.com')), false);
+  await t('expired org log', setDoc(doc(admin, 'orgs/x/log/L7'), l('a@a.com')), false);
+  { const b = writeBatch(mon);
+    b.set(doc(mon, `orgs/a/recs/2026-01-03_SUP1aaaa`), { supId: 'SUP1aaaa', date: '2026-01-03', st: 'absent' }, { merge: true });
+    b.set(doc(mon, 'orgs/a/log/L8'), l('m@a.com'));
+    await t('rec edit with log in one batch', b.commit(), true); } }
+
+// طلبات الاشتراك
+{ const lead = (extra = {}) => Object.assign({ org: 'جمعية النور', name: 'محمد', phone: '0501234567', city: 'الرياض', size: 'من ١٠ إلى ٣٠', note: '', status: 'new', createdAt: serverTimestamp() }, extra);
+  await t('pub lead', setDoc(doc(pub, 'leads/D1'), lead()), true);
+  await t('pub lead bad phone', setDoc(doc(pub, 'leads/D2'), lead({ phone: 'abc' })), false);
+  await t('pub lead status won', setDoc(doc(pub, 'leads/D3'), lead({ status: 'won' })), false);
+  await t('pub lead fake time', setDoc(doc(pub, 'leads/D4'), lead({ createdAt: Timestamp.fromDate(new Date(2020, 0, 1)) })), false);
+  await t('pub lead html', setDoc(doc(pub, 'leads/D5'), lead({ note: '<script>' })), false);
+  await t('pub lead extra', setDoc(doc(pub, 'leads/D6'), lead({ admin: true })), false);
+  await t('pub read lead', getDoc(doc(pub, 'leads/D1')), false);
+  await t('admin list leads', getDocs(collection(admin, 'leads')), false);
+  await t('pub update lead', updateDoc(doc(pub, 'leads/D1'), { status: 'contacted' }), false); }
+
 await t('mon geo', updateDoc(doc(mon, 'orgs/a'), { 's.geo': { enabled: true, lat: 1, lng: 2, radius: 150 } }), true);
 await t('mon grace via geo path', updateDoc(doc(mon, 'orgs/a'), { 's.geo': { enabled: false }, 's.grace': 99 }), false);
-{ const b = writeBatch(admin); for (let i = 0; i < 40; i++) b.set(doc(admin, `orgs/a/pins/K${i}`), { supId: `SUPX${i}aaaa` }); await t('batch 40 pins', b.commit(), true); }
+{ const b = writeBatch(admin); for (let i = 0; i < 40; i++){ b.set(doc(admin, `orgs/a/sups/SUPX${i}aaaa`), { name: 'م' + i, createdAt: '2026', login: `sup-${i}@x.app`, uid: `UX${i}` }); b.set(doc(admin, `supAccounts/UX${i}`), { org: 'a', supId: `SUPX${i}aaaa` }); } await t('batch 40 sups with accounts', b.commit(), true); }
 { const b = writeBatch(mon); for (let i = 0; i < 60; i++) b.set(doc(mon, `orgs/a/recs/2026-02-${String(i%28+1).padStart(2,'0')}_S${i}xxxxx`), { supId: `S${i}xxxxx`, date: `2026-02-${String(i%28+1).padStart(2,'0')}`, st: 'absent' }, { merge: true }); await t('batch 60 recs', b.commit(), true); }
 
 // المالك
@@ -152,6 +237,12 @@ await t('pub write legacy', setDoc(doc(pub, 'hadeer/appData'), { x: 1 }), false)
 await t('owner write public meta', setDoc(doc(legacy, 'meta/public'), { defaultOrg: 'a' }), true);
 await t('pub read public meta', getDoc(doc(pub, 'meta/public')), true);
 await t('owner add owner', setDoc(doc(legacy, 'owners/L2'), { at: 1 }), true);
+await t('owner list leads', getDocs(collection(legacy, 'leads')), true);
+await t('owner update lead', updateDoc(doc(legacy, 'leads/D1'), { status: 'contacted' }), true);
+await t('owner lead bad status', updateDoc(doc(legacy, 'leads/D1'), { status: 'x' }), false);
+await t('owner lead change phone', updateDoc(doc(legacy, 'leads/D1'), { phone: '0500000000' }), false);
+await t('owner delete lead', deleteDoc(doc(legacy, 'leads/D1')), true);
+await t('owner create mapping (migration)', setDoc(doc(legacy, 'supAccounts/MIG1'), { org: 'c', supId: 'SUPM1aaaa' }), true);
 
 await t('owner migrate decided req', (async () => { const r = { supId: 'SUP1aaaa', supName: 'أحمد', type: 'leave', from: today, to: today, time: '', reason: '', status: 'approved', createdAt: '2026', decidedBy: 'x' }; const b = writeBatch(legacy); b.set(doc(legacy, 'orgs/a/reqs/OLD1'), r); b.set(doc(legacy, 'orgs/a/sups/SUP1aaaa/reqs/OLD1'), r); await b.commit(); })(), true);
 console.log(`passed ${pass}, failed ${fail}`);

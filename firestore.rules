@@ -39,6 +39,13 @@ service cloud.firestore {
     function p2(n) { return n < 10 ? '0' + string(n) : string(n); }
     function localDate(o) { let t = localTs(o); return string(t.year()) + '-' + p2(t.month()) + '-' + p2(t.day()); }
 
+    // ---------- حسابات المشرفين ----------
+    // لكل مشرف حساب دخول خاص، كلمة مروره رمزه السري (٦ أرقام). الرمز لا يُخزَّن في قاعدة البيانات.
+    // supAccounts/{uid} يربط الحساب بجهته ورقم المشرف.
+    function supAcc() { return get(/databases/$(database)/documents/supAccounts/$(request.auth.uid)).data; }
+    function isAnySup(org) { return signedIn() && exists(/databases/$(database)/documents/supAccounts/$(request.auth.uid)) && supAcc().org == org; }
+    function isSup(org, sid) { return isAnySup(org) && supAcc().supId == sid; }
+
     // ---------- مالكو المنصة (أنت) ----------
     // أول مالك: صاحب صلاحية «مدير النظام» في النظام القديم، مرة واحدة فقط.
     function legacyAdmin() {
@@ -95,6 +102,37 @@ service cloud.firestore {
         || canAdmin(resource.data.org));
     }
 
+    match /supAccounts/{u} {
+      allow get: if signedIn() && (u == uid() || canAdmin(resource.data.org));
+      allow list: if false;
+      allow create: if signedIn() && validSupAcc() && canAdmin(request.resource.data.org);
+      allow update: if validSupAcc() && canAdmin(resource.data.org) && canAdmin(request.resource.data.org);
+      allow delete: if signedIn() && canAdmin(resource.data.org);
+      function validSupAcc() {
+        return request.resource.data.keys().hasOnly(['org', 'supId'])
+          && request.resource.data.org is string && request.resource.data.org.matches('^[a-z0-9-]{1,30}$')
+          && isId(request.resource.data.supId);
+      }
+    }
+
+    // ---------- طلبات الاشتراك من صفحة التعريف (join.html) ----------
+    match /leads/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['org', 'name', 'phone', 'city', 'size', 'note', 'status', 'createdAt'])
+        && request.resource.data.keys().hasAll(['org', 'name', 'phone', 'size', 'status', 'createdAt'])
+        && safeText(request.resource.data.org, 80) && request.resource.data.org.size() >= 2
+        && safeText(request.resource.data.name, 60) && request.resource.data.name.size() >= 2
+        && request.resource.data.phone is string && request.resource.data.phone.matches('^[+]?[0-9]{9,15}$')
+        && (!('city' in request.resource.data) || safeText(request.resource.data.city, 40))
+        && safeText(request.resource.data.size, 30)
+        && (!('note' in request.resource.data) || safeText(request.resource.data.note, 500))
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
+      allow read, delete: if isOwner();
+      allow update: if isOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['new', 'contacted', 'won', 'lost'];
+    }
+
     // ---------- الجهات ----------
     match /orgs/{org} {
       // الإعدادات والاسم عامة (تحتاجها صفحة التحضير)، ولا تحتوي أسرارًا
@@ -118,7 +156,8 @@ service cloud.firestore {
           && s.endMin is int && s.endMin >= 0 && s.endMin < 1440
           && s.grace is int && s.grace >= 0 && s.grace <= 600
           && s.tz is int && s.tz >= -720 && s.tz <= 840
-          && s.workDays is list && s.workDays.size() <= 7;
+          && s.workDays is list && s.workDays.size() <= 7
+          && (!('shifts' in s) || (s.shifts is map && s.shifts.size() <= 10));
       }
 
       // أعضاء الإدارة: مدير النظام ومشرف المتابعة
@@ -138,54 +177,44 @@ service cloud.firestore {
         }
       }
 
-      // المشرفون: معرّف المشرف عشوائي وسري، ولا يُعرف إلا برمزه
+      // المشرفون: الأسماء عامة لقائمة صفحة التحضير، ولا تحتوي أسرارًا (الرمز كلمة مرور حساب المشرف)
       match /sups/{sid} {
-        allow get: if true;
-        allow list: if canRead(org);
-        allow create, update: if canAdmin(org)
-          && request.resource.data.keys().hasOnly(['name', 'createdAt'])
-          && okName(request.resource.data.name);
+        allow read: if true;
+        allow create, update: if canAdmin(org) && validSup();
         allow delete: if canAdmin(org);
+        function validSup() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['name', 'createdAt', 'login', 'uid', 'shift'])
+            && okName(d.name)
+            && (!('login' in d) || (d.login is string && d.login.size() <= 120))
+            && (!('uid' in d) || (d.uid is string && d.uid.size() <= 128))
+            && (!('shift' in d) || (d.shift is string && d.shift.matches('^[a-z0-9]{3,20}$')));
+        }
 
-        // صندوق إشعارات المشرف
+        // صندوق إشعارات المشرف: يقرؤه المشرف نفسه بعد دخوله برمزه
         match /inbox/{nid} {
-          allow read: if true;
-          allow create: if (canWrite(org) || orgLive(org)) && validNotif(request.resource.data)
+          allow read: if canRead(org) || isSup(org, sid);
+          allow create: if (canWrite(org) || (orgLive(org) && isSup(org, sid))) && validNotif(request.resource.data)
             && exists(/databases/$(database)/documents/orgs/$(org)/sups/$(sid));
           allow update: if canWrite(org)
-            || (orgLive(org) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'hidden']));
+            || (orgLive(org) && isSup(org, sid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'hidden']));
           allow delete: if canWrite(org);
         }
 
-        // نسخة المشرف من طلباته (يراها بعد إدخال رمزه)
+        // نسخة المشرف من طلباته (يراها بعد دخوله برمزه)
         match /reqs/{rid} {
-          allow read: if true;
+          allow read: if canRead(org) || isSup(org, sid);
           allow create: if canWrite(org)
-            || (orgLive(org) && validNewReq(request.resource.data, sid)
+            || (orgLive(org) && isSup(org, sid) && validNewReq(request.resource.data, sid)
                 && existsAfter(/databases/$(database)/documents/orgs/$(org)/reqs/$(rid)));
           allow update, delete: if canWrite(org);
         }
       }
 
-      // الرموز السرية: للمدير فقط
-      match /supPins/{sid} {
-        allow read: if canRead(org) && (isOwner() || memberRole(org) == 'admin');
-        allow write: if canAdmin(org);
-      }
-
-      // فهرس الرمز: المفتاح = SHA-256 لـ (org:الرمز). يسمح بقراءة مفتاح واحد، ولا يسمح بسرد القائمة
-      match /pins/{key} {
-        allow get: if true;
-        allow list: if false;
-        allow create, update: if canAdmin(org)
-          && request.resource.data.keys().hasOnly(['supId'])
-          && isId(request.resource.data.supId);
-        allow delete: if canAdmin(org);
-      }
-
       // سجلات الحضور: وثيقة لكل مشرف في كل يوم، معرّفها date_supId
       match /recs/{rid} {
-        allow get: if true;
+        // المشرف يقرأ سجلاته فقط (المعرّف يبدأ بالتاريخ ثم _ ثم رقم المشرف)
+        allow get: if canRead(org) || (rid.size() > 11 && isSup(org, rid[11:rid.size()]));
         allow list: if canRead(org);
         allow create: if (canWrite(org) && validStaffRec(rid)) || pinCheckinCreate(rid);
         allow update: if (canWrite(org) && validStaffRec(rid)) || pinCheckinUpdate() || pinCheckout();
@@ -201,15 +230,20 @@ service cloud.firestore {
             && (!('perm' in d) || safeText(d.perm, 10))
             && (!('edit' in d) || safeText(d.edit, 300));
         }
-        // التحضير بالرمز: الوقت يُؤخذ من خادم Firebase لا من جهاز المستخدم
-        function pinIn(d, o) {
+        // دوام المشرف: دوامه الخاص إن وُجد، وإلا الدوام العام
+        function supShift(sid) { return get(/databases/$(database)/documents/orgs/$(org)/sups/$(sid)).data.get('shift', ''); }
+        function hasShift(o, sh) { return sh != '' && ('shifts' in o.s) && (sh in o.s.shifts); }
+        function startOf(o, sh) { return hasShift(o, sh) ? o.s.shifts[sh].startMin : o.s.startMin; }
+        function endOf(o, sh) { return hasShift(o, sh) ? o.s.shifts[sh].endMin : o.s.endMin; }
+        // التحضير بالرمز: المشرف داخل بحسابه، والوقت يُؤخذ من خادم Firebase لا من جهازه
+        function pinIn(d, o, sh) {
           return d.src == 'pin'
             && d.inAt == request.time
             && safeText(d.in, 20)
             && d.date == localDate(o)
-            && localMin(o) >= o.s.startMin - 16
-            && localMin(o) < o.s.endMin
-            && (d.st == 'late' || (d.st == 'present' && localMin(o) <= o.s.startMin + o.s.grace + 1));
+            && localMin(o) >= startOf(o, sh) - 16
+            && localMin(o) < endOf(o, sh)
+            && (d.st == 'late' || (d.st == 'present' && localMin(o) <= startOf(o, sh) + o.s.grace + 1));
         }
         function pinCheckinCreate(rid) {
           let d = request.resource.data;
@@ -217,23 +251,26 @@ service cloud.firestore {
           return orgLive(org)
             && d.keys().hasOnly(['supId', 'date', 'st', 'in', 'inAt', 'src'])
             && rid == d.date + '_' + d.supId
+            && isSup(org, d.supId)
             && exists(/databases/$(database)/documents/orgs/$(org)/sups/$(d.supId))
-            && pinIn(d, o);
+            && pinIn(d, o, supShift(d.supId));
         }
         // سجل موجود بلا دخول (مثل استئذان معتمد مسبقًا)
         function pinCheckinUpdate() {
           let d = request.resource.data;
           let o = orgData(org);
           return orgLive(org)
+            && isSup(org, resource.data.supId)
             && !('in' in resource.data)
             && !(resource.data.get('st', '') in ['excused', 'excusedAbsent'])
             && d.diff(resource.data).affectedKeys().hasOnly(['st', 'in', 'inAt', 'src'])
-            && pinIn(d, o);
+            && pinIn(d, o, supShift(resource.data.supId));
         }
         function pinCheckout() {
           let d = request.resource.data;
           let o = orgData(org);
           return orgLive(org)
+            && isSup(org, resource.data.supId)
             && ('in' in resource.data) && !('out' in resource.data)
             && d.diff(resource.data).affectedKeys().hasOnly(['out', 'outAt', 'st'])
             && d.outAt == request.time
@@ -253,7 +290,7 @@ service cloud.firestore {
       match /reqs/{rid} {
         allow read: if canRead(org);
         allow create: if canWrite(org)
-          || (orgLive(org) && validNewReq(request.resource.data, request.resource.data.supId)
+          || (orgLive(org) && isSup(org, request.resource.data.supId) && validNewReq(request.resource.data, request.resource.data.supId)
               && existsAfter(/databases/$(database)/documents/orgs/$(org)/sups/$(request.resource.data.supId)/reqs/$(rid)));
         allow update, delete: if canWrite(org);
       }
@@ -272,8 +309,20 @@ service cloud.firestore {
       // إشعارات الإدارة
       match /staffNotifs/{nid} {
         allow read: if canRead(org);
-        allow create: if (canWrite(org) || orgLive(org)) && validNotif(request.resource.data);
+        allow create: if (canWrite(org) || (orgLive(org) && isAnySup(org))) && validNotif(request.resource.data);
         allow update, delete: if canWrite(org);
+      }
+
+      // سجل التعديلات: إضافة فقط، بوقت الخادم وبريد من قام بالتعديل، ولا يُعدَّل ولا يُحذف
+      match /log/{lid} {
+        allow read: if canRead(org);
+        allow create: if canWrite(org)
+          && request.resource.data.keys().hasOnly(['ts', 'by', 'kind', 'text'])
+          && request.resource.data.ts == request.time
+          && request.auth.token.email != null && request.resource.data.by == request.auth.token.email
+          && request.resource.data.kind in ['rec', 'sup', 'settings', 'auto', 'req']
+          && safeText(request.resource.data.text, 300);
+        allow update, delete: if false;
       }
 
       function validNotif(d) {

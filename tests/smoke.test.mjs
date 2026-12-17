@@ -42,7 +42,7 @@ const start = hhmm(nm - 5), end = hhmm(Math.min(nm + 300, 1439));
 await env.withSecurityRulesDisabled(async c => {
   const db = c.firestore();
   await setDoc(doc(db, 'hadeer/appData'), {
-    supervisors: [{ id: 'sup_1', name: 'أحمد <b>x</b>', pin: '1234' }, { id: 'sup_2', name: 'خالد', pin: '5678' }, { id: 'sup_3', name: 'سعد', pin: '1234' }],
+    supervisors: [{ id: 'sup_1', name: 'أحمد <b>x</b>', pin: '1234' }, { id: 'sup_2', name: 'خالد', pin: '567812' }, { id: 'sup_3', name: 'سعد', pin: '567812' }],
     records: { ['sup_1:' + yest]: 'present', ['sup_1:' + yest + ':time']: '٨:٠٠ ص', ['sup_2:' + yest]: 'absent', [yest + ':autoClosed']: true },
     settings: { startTime: start, endTime: end, grace: 15, lateAlert: 3, geo: { enabled: false, lat: null, lng: null, radius: 150 }, workDays: [0,1,2,3,4,5,6] }
   });
@@ -97,20 +97,27 @@ await sleep(1500);
 ok(A.q('#checkinResult').textContent.includes('رابط التحضير غير مكتمل'), 'بدون جهة: صفحة التحضير تطلب رابط الجهة');
 A.type('#loginEmail', 'owner@x.com'); A.type('#loginPass', 'password123'); A.click('#loginBtn');
 ok(await until(() => A.ev('isOwner'), 15000, 'owner'), 'مدير النظام القديم أصبح مالك المنصة');
-console.log('   login:', A.q('#loginResult').textContent, A.ev('currentRole'), A.ev('auth.currentUser && auth.currentUser.email'));
 await until(() => A.q('#migrateCard').style.display === '', 8000, 'migcard');
 ok(A.q('#migrateCard').style.display === '', 'بطاقة الترحيل ظاهرة');
 A.type('#migSlug', 'main'); A.type('#migName', 'جمعية التجربة'); A.click('#migBtn');
-const migTxt = await until(() => { const t = A.q('#migResult').textContent; return t.includes('تم الترحيل') || t.includes('تعذّر') ? t : null; }, 30000, 'mig');
+const migTxt = await until(() => { const t = A.q('#migResult').textContent; return t.includes('تم الترحيل') || t.includes('تعذّر') ? t : null; }, 60000, 'mig');
 console.log('   ', migTxt);
 ok(migTxt && migTxt.includes('تم الترحيل'), 'الترحيل تم');
+// الرمز القديم يبقى إن كان ٦ أرقام وغير مكرر، وغيره يُولَّد ويظهر للمدير مرة واحدة
+const migCodes = A.ev('pmRows.map(r => [r.name, r.pin])');
+ok(!A.q('#pinModal').hidden && migCodes.length === 2 && migCodes.every(([, p]) => /^\d{6}$/.test(p)), 'نافذة الرموز الجديدة ظهرت برمزين (لأحمد ولصاحب الرمز المكرر)');
+const codeOf = n => (migCodes.find(([m]) => m.startsWith(n)) || [])[1];
+A.click('#pmDone');
+ok(A.q('#pinModal').hidden && A.ev('pmRows.length') === 0, 'إغلاق نافذة الرموز يمسحها من الصفحة');
 await env.withSecurityRulesDisabled(async c => {
   const db = c.firestore();
   const sups = await getDocs(collection(db, 'orgs/main/sups'));
   ok(sups.size === 3, 'ترحيل ٣ مشرفين');
   ok(sups.docs.every(d => !/[<>]/.test(d.data().name)), 'الأسماء نظيفة من الوسوم');
-  const pins = await getDocs(collection(db, 'orgs/main/pins'));
-  ok(pins.size === 2, 'الرمز المكرر لم يُفهرس مرتين');
+  ok(sups.docs.every(d => d.data().login && d.data().uid && !('pin' in d.data())), 'لكل مشرف حساب، ولا يُخزَّن أي رمز');
+  const acc = await getDocs(collection(db, 'supAccounts'));
+  ok(acc.size === 3 && acc.docs.every(d => d.data().org === 'main'), 'ربط حسابات المشرفين بالجهة');
+  ok((await getDocs(collection(db, 'orgs/main/pins'))).size === 0 && (await getDocs(collection(db, 'orgs/main/supPins'))).size === 0, 'لا فهرس رموز ولا رموز مخزنة');
   const recs = await getDocs(collection(db, 'orgs/main/recs'));
   ok(recs.size === 2, 'ترحيل سجلين');
   const reqs = await getDocs(collection(db, 'orgs/main/reqs'));
@@ -121,21 +128,33 @@ await env.withSecurityRulesDisabled(async c => {
   ok(pub.data().defaultOrg === 'main', 'الجهة الافتراضية main');
 });
 await until(() => A.ev('state.supervisors.length') === 3, 10000, 'sups');
-ok(A.ev('state.supervisors.length') === 3 && A.ev('state.supervisors.every(s => s.pin || true)'), 'لوحة الإدارة حمّلت المشرفين');
+ok(A.ev('state.supervisors.length') === 3, 'لوحة الإدارة حمّلت المشرفين');
 ok(A.ev("Object.keys(state.records).length") >= 3, 'لوحة الإدارة حمّلت السجلات');
+const idOf = (W, n) => W.ev(`(state.supervisors.find(s => s.name.startsWith('${n}')) || {}).id`);
+const pick = (W, sel, n) => { W.q(sel).value = idOf(W, n); };
 
 // 2) زائر برابط قديم بلا ?o= → الجهة الافتراضية
 const B = page(BASE);
-await until(() => B.ev("orgStatus()") === 'ok', 15000, 'puborg');
+await until(() => B.ev("orgStatus()") === 'ok' && B.ev('state.supervisors.length') === 3, 15000, 'puborg');
 ok(B.ev('ORG') === 'main' && B.ev("orgMode") === 'public', 'الرابط القديم يفتح الجهة الافتراضية');
-B.type('#checkinPin', '9999'); B.click('#checkinBtn');
-ok(await until(() => B.q('#checkinResult').textContent.includes('الرمز غير صحيح'), 10000), 'رمز خاطئ مرفوض');
-B.type('#checkinPin', '5678'); B.click('#checkinBtn');
-const r1 = await until(() => { const t = B.q('#checkinResult').textContent; return /تم تسجيل|تعذّر/.test(t) ? t : null; }, 20000, 'checkin');
+ok(B.q('#checkinSup').options.length === 4, 'قائمة الأسماء في صفحة التحضير');
+const checkin = async (W, n, pin, re = /تم تسجيل|تعذّر|غير صحيح|ما يفتح|انتهى|اختر اسمك/) => {
+  await until(() => !W.q('#checkinBtn').disabled, 25000, 'btn ' + n);
+  W.q('#checkinResult').innerHTML = '';
+  pick(W, '#checkinSup', n); W.type('#checkinPin', pin); W.click('#checkinBtn');
+  const t = await until(() => { const t = W.q('#checkinResult').textContent; return re.test(t) ? t : null; }, 25000, 'checkin ' + n);
+  await until(() => !W.q('#checkinBtn').disabled, 25000, 'done ' + n);
+  return t;
+};
+let r = await checkin(B, 'خالد', '999999');
+ok(r && r.includes('الاسم أو الرمز غير صحيح'), 'رمز خاطئ مرفوض');
+r = await checkin(B, 'سعد', '567812');
+ok(r && r.includes('غير صحيح'), 'الرمز المكرر القديم لم يعد يعمل لصاحبه الثاني');
+const r1 = await checkin(B, 'خالد', '567812');
 console.log('   ', r1);
-ok(r1 && r1.includes('تم تسجيل حضور خالد'), 'التحضير بالرمز نجح');
-B.type('#checkinPin', '5678'); B.click('#checkinBtn');
-const r2 = await until(() => { const t = B.q('#checkinResult').textContent; return /تم تسجيل خروج|تعذّر/.test(t) ? t : null; }, 20000, 'checkout');
+ok(r1 && r1.includes('تم تسجيل حضور خالد'), 'التحضير بالاسم والرمز نجح (رمز قديم من ٦ أرقام بقي كما هو)');
+ok(B.ev('supSession === null') && B.ev('supAuth.currentUser === null'), 'خرج حساب المشرف بعد التسجيل');
+const r2 = await checkin(B, 'خالد', '567812', /تم تسجيل خروج|تعذّر/);
 ok(r2 && r2.includes('تم تسجيل خروج'), 'تسجيل الخروج نجح');
 await env.withSecurityRulesDisabled(async c => {
   const recs = await getDocs(collection(c.firestore(), 'orgs/main/recs'));
@@ -143,12 +162,13 @@ await env.withSecurityRulesDisabled(async c => {
   ok(mine && mine.inAt && mine.outAt && mine.src === 'pin', 'السجل بختم وقت الخادم');
 });
 ok(B.ev('state.records') && Object.keys(B.ev('state.records')).length === 0, 'الزائر لا يحمّل سجلات الجهة');
+const r1b = await checkin(B, 'أحمد', codeOf('أحمد'));
+ok(r1b && r1b.includes('تم تسجيل حضور أحمد'), 'المشرف ذو الرمز المولَّد يحضّر به');
 
 // 3) صفحة «سجلي» وطلب جديد
-B.type('#mePin', '5678'); B.click('#meEnterBtn');
-ok(await until(() => B.ev('meSup'), 10000, 'me'), 'دخول «سجلي» بالرمز');
-ok(await until(() => B.q('#meDays').textContent.includes('حاضر') || B.q('#meDays').textContent.includes('متأخر'), 10000, 'medays'), 'سجلي يعرض حضور اليوم');
-console.log('   me:', B.ev('meRecs.size'), B.ev('meLoadKey'), B.ev('JSON.stringify(meMonth)'), B.q('#meContent').style.display);
+pick(B, '#meSupSel', 'خالد'); B.type('#mePin', '567812'); B.click('#meEnterBtn');
+ok(await until(() => B.ev('meSup'), 15000, 'me'), 'دخول «سجلي» بالاسم والرمز');
+ok(await until(() => B.q('#meDays').textContent.includes('حاضر') || B.q('#meDays').textContent.includes('متأخر'), 15000, 'medays'), 'سجلي يعرض حضور اليوم');
 ok(await until(() => B.q('#meReqList').textContent.includes('إجازة'), 10000, 'mereqs'), 'سجلي يعرض الطلب المرحّل');
 B.q('#reqType').value = 'permission'; B.q('#reqType').dispatchEvent(new B.Event('change'));
 B.type('#reqTime', '13:00'); B.type('#reqReason', 'موعد <script>');
@@ -168,24 +188,28 @@ ok(await until(() => A.ev(`(requests.find(r => r.id === '${rid}') || {}).status`
 ok(await until(() => B.q('#meReqList').textContent.includes('تمت الموافقة'), 15000, 'mirror'), 'المشرف يرى الموافقة');
 ok(await until(() => A.ev(`state.records[Object.keys(state.records).find(k => k.endsWith('${today}:perm'))]`) === '13:00', 10000), 'الاستئذان أُضيف للسجل');
 
-// 5) إضافة مشرف وتعديل حالة من الإدارة
+// 5) إضافة مشرف بحساب جديد
+A.ev("goTab('manage')");
 A.type('#newSupName', 'فهد'); A.type('#newSupPin', '246810'); A.click('#addSupBtn');
-await sleep(2500);
+ok(await until(() => !A.q('#pinModal').hidden && A.ev('pmRows.length') === 1 && A.ev('pmRows[0].pin') === '246810', 20000, 'add'), 'إضافة مشرف تُظهر رمزه مرة واحدة');
+A.click('#pmDone');
 await env.withSecurityRulesDisabled(async c => {
-  const pins = await getDocs(collection(c.firestore(), 'orgs/main/pins'));
-  ok(pins.size === 3, 'المشرف الجديد أُضيف مع فهرس الرمز');
+  const acc = await getDocs(collection(c.firestore(), 'supAccounts'));
+  ok(acc.size === 4, 'المشرف الجديد أُضيف مع ربط حسابه');
 });
 const C = page(BASE + '?o=main');
-await until(() => C.ev("orgStatus()") === 'ok', 15000);
-C.type('#checkinPin', '246810'); C.click('#checkinBtn');
-const r3 = await until(() => { const t = C.q('#checkinResult').textContent; return /تم تسجيل|تعذّر/.test(t) ? t : null; }, 20000, 'c3');
-ok(r3 && r3.includes('تم تسجيل حضور فهد'), 'المشرف الجديد يحضّر برمزه (٦ أرقام)');
-ok(await until(() => A.ev("state.supervisors.filter(s => state.records[s.id + ':' + fmtDate(new Date())]).length") >= 2, 10000), 'لوحة الإدارة ترى التحضير لحظيًا');
+await until(() => C.ev("orgStatus()") === 'ok' && C.ev('state.supervisors.length') === 4, 15000);
+const r3 = await checkin(C, 'فهد', '246810');
+ok(r3 && r3.includes('تم تسجيل حضور فهد'), 'المشرف الجديد يحضّر برمزه');
+ok(await until(() => A.ev("state.supervisors.filter(s => state.records[s.id + ':' + fmtDate(new Date())]).length") >= 3, 10000), 'لوحة الإدارة ترى التحضير لحظيًا');
 
 // 6) الإشعارات
 await env.withSecurityRulesDisabled(async c => {
   const n = await getDocs(collection(c.firestore(), 'orgs/main/staffNotifs'));
   ok(n.size >= 2, 'إشعارات الإدارة تُكتب في مساحة الجهة (' + n.size + ')');
+  const sid = (await getDocs(collection(c.firestore(), 'orgs/main/sups'))).docs.find(d => d.data().name === 'خالد').id;
+  const inbox = await getDocs(collection(c.firestore(), `orgs/main/sups/${sid}/inbox`));
+  ok(inbox.size >= 1, 'إشعار المشرف في صندوقه');
 });
 
 // 7) مشرف المتابعة القديم يدخل → تُقبل دعوته
@@ -194,7 +218,7 @@ await sleep(1500);
 D.type('#loginEmail', 'mon@x.com'); D.type('#loginPass', 'password123'); D.click('#loginBtn');
 ok(await until(() => D.ev('currentRole') === 'monitor' && D.ev('ORG') === 'main', 15000, 'mon'), 'مشرف المتابعة دخل عبر الدعوة');
 await until(() => D.ev('state.supervisors.length') === 4, 10000);
-ok(D.ev('state.supervisors.every(s => !s.pin)'), 'مشرف المتابعة لا يرى الرموز');
+ok(D.ev('state.supervisors.length') === 4, 'مشرف المتابعة يرى المشرفين');
 
 // 8) إنشاء جهة ثانية
 A.ev('goTab("platform")');
@@ -214,9 +238,8 @@ ok(await until(() => E.ev('currentRole') === 'admin' && E.ev('ORG') === 'halaqa'
 await sleep(2000);
 ok(E.ev('state.supervisors.length') === 0 && !E.ev('isOwner'), 'لا يرى مشرفي الجهة الأولى');
 
-
-// 9) تعديل الحالة يدويًا من الإدارة (حفظ الفرق فقط)
-const sid2 = A.ev("state.supervisors.find(s => s.name === 'سعد').id");
+// 9) تعديل الحالة يدويًا من الإدارة (حفظ الفرق فقط) مع سجل التعديلات
+const sid2 = idOf(A, 'سعد');
 A.ev(`state.records['${sid2}:${today}'] = 'excused'; saveState();`);
 await sleep(2500);
 await env.withSecurityRulesDisabled(async c => {
@@ -228,29 +251,93 @@ await sleep(2500);
 await env.withSecurityRulesDisabled(async c => {
   const d = await getDoc(doc(c.firestore(), `orgs/main/recs/${today}_${sid2}`));
   ok(!d.exists(), 'مسح الحالة يحذف الوثيقة');
+  const log = (await getDocs(collection(c.firestore(), 'orgs/main/log'))).docs.map(x => x.data());
+  ok(log.some(l => l.kind === 'rec' && l.text.includes('سعد') && l.text.includes('إجازة') && l.by === 'owner@x.com'), 'سجل التعديلات حفظ تعديل الحالة ومن قام به');
+  ok(log.some(l => l.kind === 'req' && l.text.includes('وافق')), 'سجل التعديلات حفظ الموافقة على الطلب');
+  ok(log.some(l => l.kind === 'sup' && l.text.includes('فهد')), 'سجل التعديلات حفظ إضافة المشرف');
 });
-// 10) مشرف المتابعة يحفظ الموقع فقط، ولا يغيّر الدوام
+A.ev('goTab("log")');
+ok(await until(() => A.q('#logList').textContent.includes('سعد'), 10000, 'logview'), 'صفحة سجل التعديلات تعرض التعديلات');
+
+// 10) الدوامات: دوام مسائي لسعد يمنعه من التسجيل الآن، ويحفظ في وثيقته
+A.ev("goTab('manage')");
+const evStart = hhmm(nm + 120), evEnd = hhmm(Math.min(nm + 300, 1439));
+A.ev(`shiftDraft = { eve01: { name:'مسائي', startTime:'${evStart}', endTime:'${evEnd}' } }; renderShifts();`);
+A.click('#saveSettingsBtn');
+await sleep(2500);
+A.ev('renderManage()');
+const shSel = A.q(`[data-supshift="${sid2}"]`);
+ok(!!shSel, 'قائمة الدوام تظهر بجانب كل مشرف');
+shSel.value = 'eve01'; shSel.dispatchEvent(new A.Event('change', { bubbles: true }));
+await sleep(2500);
+await env.withSecurityRulesDisabled(async c => {
+  const o = await getDoc(doc(c.firestore(), 'orgs/main'));
+  ok(o.data().s.shifts && o.data().s.shifts.eve01 && o.data().s.shifts.eve01.startMin === ((nm + 120) % 1440), 'الدوام المسائي محفوظ في إعدادات الجهة');
+  const sd = await getDoc(doc(c.firestore(), `orgs/main/sups/${sid2}`));
+  ok(sd.data().shift === 'eve01', 'دوام المشرف محفوظ في وثيقته');
+});
+await until(() => C.ev(`(state.supervisors.find(s => s.id === '${sid2}') || {}).shift`) === 'eve01', 10000, 'shift sync');
+
+// 11) إعادة تعيين رمز سعد
+A.ev('window.__prompt = ""');
+const oldUid = A.ev(`state.supervisors.find(s => s.id === '${sid2}').uid`);
+A.click(`.edit-btn[data-id="${sid2}"]`);
+ok(await until(() => !A.q('#pinModal').hidden && A.ev('pmRows.length') === 1, 20000, 'reset'), 'إعادة التعيين تُظهر الرمز الجديد');
+const saadCode = A.ev('pmRows[0].pin');
+A.click('#pmDone');
+await until(() => C.ev(`(state.supervisors.find(s => s.id === '${sid2}') || {}).uid`) !== oldUid, 10000, 'uid sync');
+await env.withSecurityRulesDisabled(async c => {
+  ok(!(await getDoc(doc(c.firestore(), `supAccounts/${oldUid}`))).exists(), 'ربط الحساب القديم حُذف');
+});
+r = await checkin(C, 'سعد', codeOf('سعد'));
+ok(r && r.includes('غير صحيح'), 'الرمز القديم توقف بعد إعادة التعيين');
+r = await checkin(C, 'سعد', saadCode);
+ok(r && r.includes('ما يفتح'), 'الرمز الجديد يعمل، والتسجيل مغلق قبل دوامه المسائي');
+
+// 12) استيراد Excel: قراءة الأعمدة
+const parsed = A.ev(`JSON.stringify(parseSupRows([['الاسم', 'الرمز', 'الدوام'], ['نايف', '135792', 'مسائي'], ['', '', ''], ['ماجد', '', 'غير موجود']]))`);
+const pr = JSON.parse(parsed);
+ok(pr.length === 2 && pr[0].name === 'نايف' && pr[0].pin === '135792' && pr[0].shift === 'eve01' && pr[1].shift === '', 'قراءة ملف الاستيراد: الاسم والرمز والدوام');
+const pr2 = JSON.parse(A.ev(`JSON.stringify(parseSupRows([['نايف'], ['ماجد']]))`));
+ok(pr2.length === 2, 'ملف بلا عناوين يُقرأ عموده الأول أسماءً');
+
+// 13) ملخص المشاركة
+const txt = A.ev(`periodSummaryText({ rawName:'الترم', startStr:'${today}', endStr:'${today}', perSup:[{ name:'خالد', totals:{ present:1, absent:2, late:1, excused:0, earlyLeave:0, excusedAbsent:0 } }, { name:'فهد', totals:{ present:3, absent:0, late:0, excused:0, earlyLeave:0, excusedAbsent:0 } }] })`);
+ok(txt.includes('خالد: 2 غياب، 1 تأخير') && !txt.includes('فهد:') && txt.includes('الترم'), 'ملخص واتساب يذكر الغياب والتأخير فقط');
+
+// 14) حذف مشرف يحذف ربط حسابه
+const sidF = idOf(A, 'فهد');
+const uidF = A.ev(`state.supervisors.find(s => s.id === '${sidF}').uid`);
+const loginF = A.ev(`state.supervisors.find(s => s.id === '${sidF}').login`);
+A.ev("renderManage()");
+A.click(`.del-btn[data-id="${sidF}"]`);
+await sleep(3000);
+await env.withSecurityRulesDisabled(async c => {
+  const sp = await getDoc(doc(c.firestore(), `orgs/main/sups/${sidF}`));
+  const acc = await getDoc(doc(c.firestore(), `supAccounts/${uidF}`));
+  ok(!sp.exists() && !acc.exists(), 'حذف المشرف حذف اسمه وربط حسابه');
+});
+ok(await until(() => C.ev("state.supervisors.length") === 3 && ![...C.q('#checkinSup').options].some(o => o.textContent === 'فهد'), 10000, 'delsync'), 'المشرف المحذوف اختفى من قائمة التحضير');
+await env.withSecurityRulesDisabled(async c => {
+  await setDoc(doc(c.firestore(), `orgs/main/sups/${sidF}`), { name:'فهد', createdAt:new Date().toISOString(), login:loginF, uid:uidF });
+});
+await until(() => C.ev("state.supervisors.length") === 4, 10000, 'readd');
+r = await checkin(C, 'فهد', '246810');
+ok(r && r.includes('غير صحيح'), 'حساب المشرف المحذوف يُرفض حتى لو أُعيد اسمه، لأن ربطه بالجهة حُذف');
+
+// 15) مشرف المتابعة يحفظ الموقع فقط
 D.ev("state.settings.geo = { enabled:true, lat:24.7, lng:46.7, radius:200 }; saveState();");
 await sleep(2500);
 await env.withSecurityRulesDisabled(async c => {
   const o = await getDoc(doc(c.firestore(), 'orgs/main'));
   ok(o.data().s.geo && o.data().s.geo.enabled === true, 'مشرف المتابعة حفظ تقييد الموقع');
 });
-// 11) حذف مشرف يحذف رمزه
-const sidF = A.ev("state.supervisors.find(s => s.name === 'فهد').id");
-A.ev("goTab('manage')");
-await sleep(300);
-A.click(`.del-btn[data-id="${sidF}"]`);
-await sleep(3000);
-await env.withSecurityRulesDisabled(async c => {
-  const pins = await getDocs(collection(c.firestore(), 'orgs/main/pins'));
-  const sp = await getDoc(doc(c.firestore(), `orgs/main/sups/${sidF}`));
-  ok(pins.size === 2 && !sp.exists(), 'حذف المشرف حذف رمزه واسمه');
-});
-// 12) إيقاف الجهة يوقف التحضير
+
+// 16) إيقاف الجهة يوقف التحضير
 await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'orgs/main'), { active: false }, { merge: true }));
-await until(() => C.ev("orgStatus()") === 'off', 10000);
-ok(C.q('#checkinResult').textContent.includes('متوقف') && C.q('#checkinPin').disabled, 'الجهة الموقوفة: التحضير مغلق برسالة واضحة');
+await until(() => C.ev("orgStatus()") === 'off', 10000, 'off');
+await until(() => C.q('#checkinPin').disabled, 10000, 'offui');
+ok(C.q('#checkinResult').textContent.includes('متوقف') && C.q('#checkinPin').disabled && C.q('#checkinSup').disabled, 'الجهة الموقوفة: التحضير مغلق برسالة واضحة');
 
 console.log(`\npassed ${pass}, failed ${fail}`);
 process.exit(fail ? 1 : 0);
