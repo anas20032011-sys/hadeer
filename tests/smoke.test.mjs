@@ -55,7 +55,7 @@ for (const e of ['owner@x.com', 'mon@x.com']) {
   await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: e, password: 'password123', returnSecureToken: true }) });
 }
 
-const html = readFileSync('../index.html', 'utf8').replace(/<script src="https:[^"]+"><\/script>/g, '');
+const html = readFileSync('../index.html', 'utf8').replace(/<script src="(https:[^"]+|vendor\/[^"]+)"><\/script>/g, '');
 let appN = 0;
 function makeFirebase() {
   // نسخة مستقلة لكل صفحة: اسم تطبيق مختلف
