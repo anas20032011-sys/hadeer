@@ -466,6 +466,15 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
 .tm-grid label{ display:flex; flex-direction:column; gap:6px; font-weight:800; font-size:13.5px; }
 .tm-grid input{ width:100%; }
 .modal-actions{ display:flex; gap:10px; margin-top:18px; }
+/* نافذة السؤال والتأكيد بهوية «حاضر» بدل نوافذ المتصفح */
+#uiDialog{ z-index:460; }
+#uiDialog .modal-card{ max-width:400px; }
+.dlg-msg p{ margin:0 0 6px; color:var(--ink-soft); font-size:15px; line-height:1.7; }
+.dlg-msg p:first-child{ color:var(--ink); font-weight:700; font-size:16px; }
+#dlgField{ margin-top:12px; }
+#dlgField input{ width:100%; font-size:17px; }
+#dlgField input[dir="ltr"]{ text-align:left; letter-spacing:.5px; }
+.primary-btn.danger{ background:var(--absent-ink); box-shadow:none; }
 .modal-actions .primary-btn{ flex:1; }
 
 /* ---------- الجوال والأجهزة اللوحية ---------- */
@@ -939,6 +948,11 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
   <!-- ACCOUNTS -->
   <section id="platform">
     <div class="card">
+      <div class="block-title" style="font-size:14px; font-weight:800; margin-bottom:8px;">حسابك</div>
+      <div class="settings-row" style="margin-bottom:6px;"><button class="primary-btn" id="ownerPwBtn" type="button"><svg class="ic sm" aria-hidden="true"><use href="#i-key-round"/></svg>تغيير كلمة المرور</button></div>
+      <div class="note">تغيّر كلمة مرور حساب مالك المنصة من هنا مباشرة، بكتابة كلمتك الحالية ثم الجديدة، دون الحاجة إلى رسالة بريد.</div>
+    </div>
+    <div class="card">
       <div class="block-title" style="font-size:14px; font-weight:800; margin-bottom:8px;">طلبات الاشتراك من صفحة التعريف</div>
       <div class="note" style="margin-top:0;">تصل هنا الطلبات من صفحة <a href="join.html" target="_blank" rel="noopener">التعريف بحاضر</a>. شاركها مع من يريد الاشتراك.</div>
       <div id="leadList"></div>
@@ -1118,6 +1132,15 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
   </div>
 </div>
 
+<div class="modal" id="uiDialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle" hidden>
+  <div class="modal-card">
+    <div class="modal-head"><h3 id="dlgTitle">تأكيد</h3><button class="icon-btn del-btn" id="dlgClose" type="button" aria-label="إغلاق"><svg class="ic sm" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <div class="dlg-msg" id="dlgMsg"></div>
+    <div class="field" id="dlgField" hidden><input type="text" id="dlgInput" autocomplete="off"></div>
+    <div class="modal-actions"><button class="primary-btn" id="dlgOk" type="button">تأكيد</button><button class="btn-ghost" id="dlgCancel" type="button">إلغاء</button></div>
+  </div>
+</div>
+
 <div class="modal" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pmTitle" hidden>
   <div class="modal-card">
     <div class="modal-head"><h3 id="pmTitle">رموز المشرفين</h3><button class="icon-btn del-btn" id="pmClose" type="button" aria-label="إغلاق"><svg class="ic sm" aria-hidden="true"><use href="#i-x"/></svg></button></div>
@@ -1131,6 +1154,8 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
   <div class="modal-card">
     <div class="modal-head"><h3 id="pwTitle">عيّن كلمة مرور جديدة</h3><button class="icon-btn del-btn" id="pwClose" type="button" aria-label="إغلاق"><svg class="ic sm" aria-hidden="true"><use href="#i-x"/></svg></button></div>
     <div class="note" id="pwNote" style="margin-top:0;">دخلت بكلمة مرور مؤقتة. اختر كلمة مرور خاصة بك لا يعرفها غيرك.</div>
+    <div id="pwCurWrap" hidden><label for="pwCur">كلمة المرور الحالية</label>
+    <div class="field ltr"><input type="password" id="pwCur" dir="ltr" autocomplete="current-password"></div></div>
     <label for="pwNew">كلمة المرور الجديدة (٨ أحرف فأكثر)</label>
     <div class="field ltr"><input type="password" id="pwNew" dir="ltr" autocomplete="new-password"></div>
     <label for="pwNew2">أعد كتابتها</label>
@@ -3488,6 +3513,44 @@ let pendingLoginMsg = '';
 let isOwner = false;
 const ROLE_LABELS = { admin:'مدير النظام', monitor:'مشرف متابعة' };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- نوافذ السؤال والتأكيد بهوية «حاضر» (بدل confirm و prompt في المتصفح) ----------
+// uiConfirm تُرجع true أو false، و uiPrompt تُرجع النص أو null عند الإلغاء
+let dlgKind = null, dlgResolve = null, dlgFocus = null;
+function uiDialog(kind, msg, opt){
+  opt = opt || {};
+  if(typeof window.__dlgHook === 'function') return Promise.resolve(window.__dlgHook(kind, msg, opt.value));
+  if(dlgResolve) dlgEnd(dlgKind === 'prompt' ? null : false);
+  return new Promise(res => {
+    dlgKind = kind; dlgResolve = res; dlgFocus = document.activeElement;
+    $('#dlgTitle').textContent = opt.title || (kind === 'prompt' ? 'أدخل البيانات' : 'تأكيد');
+    $('#dlgMsg').innerHTML = String(msg || '').split('\n').filter(Boolean).map(l => '<p>' + esc(l) + '</p>').join('');
+    const inp = $('#dlgInput');
+    $('#dlgField').hidden = kind !== 'prompt';
+    inp.value = opt.value == null ? '' : String(opt.value);
+    inp.placeholder = opt.placeholder || '';
+    inp.setAttribute('inputmode', opt.inputmode || 'text');
+    inp.dir = opt.dir || 'auto';
+    inp.maxLength = opt.maxlength || 300;
+    const ok = $('#dlgOk');
+    ok.textContent = opt.ok || (kind === 'prompt' ? 'حفظ' : 'تأكيد');
+    ok.classList.toggle('danger', !!opt.danger);
+    $('#dlgCancel').textContent = opt.cancel || 'إلغاء';
+    $('#uiDialog').hidden = false;
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => { if(kind === 'prompt'){ inp.focus(); inp.select(); } else ok.focus(); }, 30);
+  });
+}
+function dlgEnd(v){
+  $('#uiDialog').hidden = true;
+  if(!document.querySelector('.modal:not([hidden])')) document.body.style.overflow = '';
+  const r = dlgResolve; dlgResolve = null; dlgKind = null;
+  try{ if(dlgFocus && dlgFocus.focus) dlgFocus.focus(); }catch(e){}
+  if(r) r(v);
+}
+const dlgCancel = () => dlgEnd(dlgKind === 'prompt' ? null : false);
+const uiConfirm = (msg, opt) => uiDialog('confirm', msg, opt);
+const uiPrompt = (msg, value, opt) => uiDialog('prompt', msg, Object.assign({}, opt || {}, { value }));
 const ic = (n, cls) => '<svg class="ic' + (cls ? ' ' + cls : '') + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 const statCard = (tone, icon, n, label, sub) => '<div class="stat-card tone-' + tone + '"><div class="stat-ic">' + ic(icon) + '</div><div><div class="n">' + n + '</div><div class="l">' + label + '</div>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + '</div></div>';
 
@@ -4171,14 +4234,14 @@ function outTag2min(arabicTimeStr){
   return h*60+min;
 }
 
-$('#dailyList').addEventListener('click', e => {
+$('#dailyList').addEventListener('click', async e => {
   const delBtn = e.target.closest('button[data-del]');
   if(delBtn){
     const supId = delBtn.dataset.del;
     const dateStr = $('#dailyDate').value;
     const key = supId + ':' + dateStr;
     const supName = (state.supervisors.find(s => s.id === supId) || {}).name || '';
-    if(!confirm(`متأكد تبي تحذف تحضير ${supName} لهذا اليوم؟ هذا الإجراء ما يُرجع.`)) return;
+    if(!await uiConfirm(`متأكد تبي تحذف تحضير ${supName} لهذا اليوم؟ هذا الإجراء ما يُرجع.`, { title:'حذف التحضير', ok:'حذف', danger:true })) return;
     delete state.records[key];
     delete state.records[key + ':time'];
     delete state.records[key + ':outtime']; delete state.records[key + ':edit'];
@@ -4238,11 +4301,11 @@ $('#todayBtn').addEventListener('click', () => {
   renderDaily();
 });
 
-$('#closeDayBtn').addEventListener('click', () => {
+$('#closeDayBtn').addEventListener('click', async () => {
   const dateStr = $('#dailyDate').value;
   if(state.supervisors.length === 0){ showToast('ما فيه مشرفين بعد'); return; }
   const dateLabel = new Date(dateStr + 'T00:00:00').toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { day:'numeric', month:'long', year:'numeric' });
-  if(!confirm(`سيتم تسجيل غياب لكل مشرف لم يسجل حضوره، وخروج تلقائي لمن لم يسجل خروجه، ليوم ${dateLabel}. متابعة؟`)) return;
+  if(!await uiConfirm(`سيتم تسجيل غياب لكل مشرف لم يسجل حضوره، وخروج تلقائي لمن لم يسجل خروجه، ليوم ${dateLabel}. متابعة؟`, { title:'إغلاق اليوم', ok:'إغلاق اليوم' })) return;
   const result = closeDay(dateStr);
   if(result === -1){
     showToast('هذا اليوم إجازة أسبوعية، لا ينطبق عليه إغلاق');
@@ -4594,10 +4657,10 @@ $('#shiftList').addEventListener('input', e => {
   const row = e.target.closest('[data-shift]'); if(!row || !shiftDraft) return;
   const x = shiftDraft[row.dataset.shift]; if(x) x[e.target.dataset.f] = e.target.value;
 });
-$('#shiftList').addEventListener('click', e => {
+$('#shiftList').addEventListener('click', async e => {
   const b = e.target.closest('[data-delshift]'); if(!b || !shiftDraft) return;
   const used = state.supervisors.filter(x => x.shift === b.dataset.delshift).length;
-  if(used && !confirm('هذا الدوام مسند إلى ' + used + ' مشرف، وسيعودون إلى الدوام العام. متابعة؟')) return;
+  if(used && !await uiConfirm('هذا الدوام مسند إلى ' + used + ' مشرف، وسيعودون إلى الدوام العام. متابعة؟', { title:'حذف الدوام', ok:'حذف', danger:true })) return;
   delete shiftDraft[b.dataset.delshift];
   renderShifts();
 });
@@ -4740,12 +4803,18 @@ function showPins(rows, title, opt){
   $('#pinModal').hidden = false;
   document.body.style.overflow = 'hidden';
 }
-function closePins(ask){
-  if(ask && pmOpt.ask && pmRows.length && !confirm('هذه البيانات لن تظهر مرة أخرى. تأكدت أنك حفظتها؟')) return;
+async function closePins(ask){
+  if(ask && pmOpt.ask && pmRows.length && !await uiConfirm('هذه البيانات لن تظهر مرة أخرى. تأكدت أنك حفظتها؟', { title:'قبل الإغلاق', ok:'نعم، حفظتها', cancel:'رجوع' })) return;
   $('#pinModal').hidden = true; $('#pmTable').innerHTML = ''; pmRows = [];
   document.body.style.overflow = '';
 }
 $('#pmClose').addEventListener('click', () => closePins(true));
+$('#dlgOk').addEventListener('click', () => dlgEnd(dlgKind === 'prompt' ? $('#dlgInput').value : true));
+$('#dlgCancel').addEventListener('click', dlgCancel);
+$('#dlgClose').addEventListener('click', dlgCancel);
+$('#uiDialog').addEventListener('click', e => { if(e.target.id === 'uiDialog') dlgCancel(); });
+$('#dlgInput').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); $('#dlgOk').click(); } });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#uiDialog').hidden){ e.stopPropagation(); dlgCancel(); } }, true);
 $('#showCodesBtn').addEventListener('click', showAllCodes);
 $('#pmDone').addEventListener('click', () => closePins(false));
 $('#pmDownload').addEventListener('click', () => {
@@ -4822,7 +4891,7 @@ async function addSupervisor(){
   if(!pin){ showToast('اكتب رمزًا من ٦ أرقام، أو اضغط «توليد»'); $('#newSupPin').focus(); return; }
   if(!/^\d{6}$/.test(pin)){ showToast('الرمز ٦ أرقام'); $('#newSupPin').focus(); return; }
   if(!phone){ showToast(phone === null ? PHONE_HINT : 'اكتب رقم جوال المشرف في واتساب'); $('#newSupPhone').focus(); return; }
-  if(state.supervisors.some(x => x.name === name) && !confirm('يوجد مشرف بالاسم نفسه. إضافته مرة أخرى؟')) return;
+  if(state.supervisors.some(x => x.name === name) && !await uiConfirm('يوجد مشرف بالاسم نفسه. إضافته مرة أخرى؟', { title:'اسم مكرر', ok:'إضافة' })) return;
   const btn = $('#addSupBtn'); btn.disabled = true;
   try{
     const id = await createSupervisor(ORG, name, pin, shift, phone);
@@ -4852,7 +4921,7 @@ $('#manageList').addEventListener('click', async e => {
   if(!delBtn && !editBtn && !waBtn && !phoneBtn) return;
   if(currentRole !== 'admin'){ showToast('هذه الصلاحية لمدير النظام فقط'); return; }
   if(delBtn){
-    if(!confirm('حذف هذا المشرف؟ سيتم حذف سجلات حضوره أيضًا.')) return;
+    if(!await uiConfirm('حذف هذا المشرف؟ سيتم حذف سجلات حضوره أيضًا.', { title:'حذف المشرف', ok:'حذف', danger:true })) return;
     const id = delBtn.dataset.id;
     const sup = state.supervisors.find(s => s.id === id);
     state.supervisors = state.supervisors.filter(s => s.id !== id);
@@ -4865,7 +4934,7 @@ $('#manageList').addEventListener('click', async e => {
   if(editBtn){
     const sup = state.supervisors.find(s => s.id === editBtn.dataset.id);
     if(!sup) return;
-    const v = prompt('رمز جديد لـ ' + sup.name + ' من ٦ أرقام، أو اتركه فارغًا ليُولَّد تلقائيًا.\nالرمز القديم سيتوقف عن العمل.', '');
+    const v = await uiPrompt('رمز جديد لـ ' + sup.name + ' من ٦ أرقام، أو اتركه فارغًا ليُولَّد تلقائيًا.\nالرمز القديم سيتوقف عن العمل.', '', { title:'إعادة تعيين الرمز', ok:'تعيين', inputmode:'numeric', dir:'ltr', maxlength:6, placeholder:'٦ أرقام أو اتركه فارغًا' });
     if(v === null) return;
     const pin = v.trim() || randomPin();
     if(!/^\d{6}$/.test(pin)){ showToast('الرمز ٦ أرقام'); return; }
@@ -4881,7 +4950,7 @@ $('#manageList').addEventListener('click', async e => {
     const sup = state.supervisors.find(s => s.id === waBtn.dataset.id);
     if(!sup) return;
     if(supCodes.get(sup.id)){ window.open(supWaHref(sup), '_blank', 'noopener'); return; }
-    if(!confirm('رمز ' + sup.name + ' الحالي غير محفوظ لأنه أُضيف قبل ميزة حفظ الرموز. سيُنشأ له رمز جديد مرة واحدة فقط ويتوقف رمزه القديم، وبعدها يبقى رمزه ثابتًا ويُرسل كما هو. متابعة؟')) return;
+    if(!await uiConfirm('رمز ' + sup.name + ' الحالي غير محفوظ لأنه أُضيف قبل ميزة حفظ الرموز. سيُنشأ له رمز جديد مرة واحدة فقط ويتوقف رمزه القديم، وبعدها يبقى رمزه ثابتًا ويُرسل كما هو. متابعة؟', { title:'إرسال الرمز عبر واتساب', ok:'متابعة' })) return;
     const pin = randomPin();
     waBtn.disabled = true;
     try{
@@ -4894,7 +4963,7 @@ $('#manageList').addEventListener('click', async e => {
     const sup = state.supervisors.find(s => s.id === phoneBtn.dataset.id);
     if(!sup) return;
     const cur = supPhones.get(sup.id) || '';
-    const v = prompt('رقم جوال ' + sup.name + ' في واتساب.\n' + PHONE_HINT + '.\nاتركه فارغًا لحذف الرقم.', cur ? '+' + cur : '');
+    const v = await uiPrompt('رقم جوال ' + sup.name + ' في واتساب.\n' + PHONE_HINT + '.\nاتركه فارغًا لحذف الرقم.', cur ? '+' + cur : '', { title:'رقم جوال واتساب', ok:'حفظ الرقم', inputmode:'tel', dir:'ltr', maxlength:20, placeholder:'05XXXXXXXX' });
     if(v === null) return;
     const phone = normPhone(v);
     if(phone === null){ showToast(PHONE_HINT); return; }
@@ -4969,7 +5038,7 @@ $('#importSupFile').addEventListener('change', async e => {
     (badPhone.length ? '<br>بلا رقم جوال صحيح، فلم يُضافوا: ' + badPhone.slice(0, 20).map(esc).join('، ') + (badPhone.length > 20 ? '…' : '') : '');
   if(!todo.length){ say(badPin.length || badPhone.length ? 'err' : 'info', 'لا يوجد مشرفون جاهزون للإضافة في الملف' + (skipped.length ? ' (' + skipped.length + ' موجودون مسبقًا)' : '') + missing()); return; }
   if(todo.length > 200){ say('err', 'الملف فيه أكثر من ٢٠٠ اسم. قسّمه إلى ملفات أصغر'); return; }
-  if(!confirm('إضافة ' + todo.length + ' مشرف من الملف؟' + (skipped.length ? '\nسيُتجاهل ' + skipped.length + ' اسم موجود مسبقًا.' : '') + (badPin.length + badPhone.length ? '\nولن يُضاف ' + (badPin.length + badPhone.length) + ' لنقص الرمز أو الجوال.' : ''))) return;
+  if(!await uiConfirm('إضافة ' + todo.length + ' مشرف من الملف؟' + (skipped.length ? '\nسيُتجاهل ' + skipped.length + ' اسم موجود مسبقًا.' : '') + (badPin.length + badPhone.length ? '\nولن يُضاف ' + (badPin.length + badPhone.length) + ' لنقص الرمز أو الجوال.' : ''), { title:'استيراد المشرفين', ok:'إضافة' })) return;
   const done = [];
   let stopErr = null;
   for(const r of todo){
@@ -5297,10 +5366,10 @@ $('#requests').addEventListener('click', async e => {
   const id = (ap || rj).dataset.approve || (ap || rj).dataset.reject;
   let note = '';
   if(rj){
-    const n = prompt('سبب الرفض (اختياري):');
+    const n = await uiPrompt('سبب الرفض (اختياري):', '', { title:'رفض الطلب', ok:'رفض الطلب', danger:true });
     if(n === null) return;
     note = n.trim().slice(0, 200);
-  } else if(!confirm('الموافقة على هذا الطلب؟')) return;
+  } else if(!await uiConfirm('الموافقة على هذا الطلب؟', { title:'الموافقة', ok:'موافقة' })) return;
   try{
     const r = await decideRequest(id, ap ? 'approved' : 'rejected', note);
     if(ap) applyApprovedRequest(r);
@@ -5468,11 +5537,11 @@ $('#meEnterBtn').addEventListener('click', async () => {
 });
 $('#meChangePinBtn').addEventListener('click', async () => {
   if(!meSup || !supAuth.currentUser){ showToast('ادخل برمزك أولًا'); return; }
-  const p1 = prompt('اكتب رمزك الجديد (٦ أرقام):');
+  const p1 = await uiPrompt('اكتب رمزك الجديد (٦ أرقام):', '', { title:'تغيير رمزي', ok:'التالي', inputmode:'numeric', dir:'ltr', maxlength:6 });
   if(p1 === null) return;
   const pin = p1.trim();
   if(!/^\d{6}$/.test(pin)){ showToast('الرمز يجب أن يكون ٦ أرقام'); return; }
-  const p2 = prompt('أعد كتابة الرمز الجديد للتأكيد:');
+  const p2 = await uiPrompt('أعد كتابة الرمز الجديد للتأكيد:', '', { title:'تغيير رمزي', ok:'تغيير الرمز', inputmode:'numeric', dir:'ltr', maxlength:6 });
   if(p2 === null) return;
   if(p2.trim() !== pin){ showToast('الرمزان غير متطابقين'); return; }
   try{
@@ -5566,7 +5635,7 @@ $('#leadList').addEventListener('change', async e => {
 });
 $('#leadList').addEventListener('click', async e => {
   const b = e.target.closest('[data-leaddel]'); if(!b) return;
-  if(!confirm('حذف هذا الطلب نهائيًا؟')) return;
+  if(!await uiConfirm('حذف هذا الطلب نهائيًا؟', { title:'حذف الطلب', ok:'حذف', danger:true })) return;
   try{ await db.collection('leads').doc(b.dataset.leaddel).delete(); renderLeads(); }
   catch(err){ console.error(err); showToast('تعذّر الحذف'); }
 });
@@ -5660,7 +5729,7 @@ $('#orgList').addEventListener('click', async e => {
   if(!b) return;
   if(b.dataset.ouser){
     const name = b.dataset.ouser, org = b.dataset.oorg;
-    if(!confirm('تعيين كلمة مرور مؤقتة لمدير الجهة ' + name + '؟\nاستخدمها فقط إذا نسي مدير الجهة كلمة مروره ولا يوجد مدير آخر في جهته يعيّنها له. تتوقف كلمة مروره الحالية، ويظهر هذا الإجراء في سجل تعديلات الجهة، ويُطلب منه تغييرها عند أول دخول.')) return;
+    if(!await uiConfirm('تعيين كلمة مرور مؤقتة لمدير الجهة ' + name + '؟\nاستخدمها فقط إذا نسي مدير الجهة كلمة مروره ولا يوجد مدير آخر في جهته يعيّنها له. تتوقف كلمة مروره الحالية، ويظهر هذا الإجراء في سجل تعديلات الجهة، ويُطلب منه تغييرها عند أول دخول.', { title:'كلمة مرور مؤقتة', ok:'تعيين' })) return;
     try{
       const tp = await resetUserAccount(org, b.dataset.ouid, name, 'admin');
       await acctLog(org, 'owner', 'مالك المنصة عيّن كلمة مرور مؤقتة لمدير الجهة: ' + name);
@@ -5678,7 +5747,7 @@ $('#orgList').addEventListener('click', async e => {
   const ref = db.collection('orgs').doc(id);
   try{
     if(b.dataset.oadmin){
-      const em = (prompt('اسم مستخدم مدير الجهة الجديد (تظهر لك كلمة مرور مؤقتة)، أو بريده (يصله رابط ليعيّن كلمة مروره):', '') || '').trim().toLowerCase();
+      const em = (await uiPrompt('اسم مستخدم مدير الجهة الجديد (تظهر لك كلمة مرور مؤقتة)، أو بريده (يصله رابط ليعيّن كلمة مروره):', '', { title:'مدير جديد للجهة', ok:'إضافة', dir:'ltr' }) || '').trim().toLowerCase();
       if(!em) return;
       const bad = adminIdError(em);
       if(bad){ showToast(bad); return; }
@@ -5690,7 +5759,7 @@ $('#orgList').addEventListener('click', async e => {
     }
     if(b.dataset.ocopy){
       const url = location.origin + location.pathname + '?o=' + id;
-      try{ await navigator.clipboard.writeText(url); showToast('تم نسخ رابط التحضير'); }catch(err){ prompt('رابط التحضير:', url); }
+      try{ await navigator.clipboard.writeText(url); showToast('تم نسخ رابط التحضير'); }catch(err){ await uiPrompt('انسخ رابط التحضير:', url, { title:'رابط التحضير', ok:'تم', dir:'ltr' }); }
       return;
     }
     if(b.dataset.otoggle){
@@ -5698,7 +5767,7 @@ $('#orgList').addEventListener('click', async e => {
       await ref.update({ active: !(o && o.active === true) });
     }
     if(b.dataset.oextend){
-      const d = prompt('تمديد الاشتراك كم يومًا من اليوم؟ (اكتب 0 لاشتراك مفتوح)', '365');
+      const d = await uiPrompt('تمديد الاشتراك كم يومًا من اليوم؟ (اكتب 0 لاشتراك مفتوح)', '365', { title:'تمديد الاشتراك', ok:'تمديد', inputmode:'numeric', dir:'ltr', maxlength:5 });
       if(d === null) return;
       const n = Number(d);
       if(isNaN(n) || n < 0){ showToast('أدخل رقمًا صحيحًا'); return; }
@@ -5761,7 +5830,7 @@ $('#migBtn').addEventListener('click', async () => {
   if(badAdmin){ say('err', badAdmin); return; }
   const byUser = !adminEmail.includes('@');
   if(byUser && (await db.collection('logins').doc(adminEmail).get()).exists){ say('err', 'اسم المستخدم مستخدم، اختر اسمًا آخر'); return; }
-  if(!confirm('نقل بيانات النظام القديم إلى الجهة «' + cleanName(name) + '» وتسليم إدارتها إلى ' + adminEmail + '؟')) return;
+  if(!await uiConfirm('نقل بيانات النظام القديم إلى الجهة «' + cleanName(name) + '» وتسليم إدارتها إلى ' + adminEmail + '؟', { title:'ترحيل النظام القديم', ok:'ابدأ الترحيل' })) return;
   const btn = $('#migBtn'); btn.disabled = true;
   say('info', 'جارٍ الترحيل... لا تغلق الصفحة');
   try{
@@ -6215,21 +6284,37 @@ function openPwModal(forced){
   $('#pwTitle').textContent = forced ? 'عيّن كلمة مرور جديدة' : 'تغيير كلمة المرور';
   $('#pwNote').textContent = forced ? 'دخلت بكلمة مرور مؤقتة. اختر كلمة مرور خاصة بك لا يعرفها غيرك، ولا يمكنك المتابعة قبل ذلك.' : 'اختر كلمة مرور جديدة لا يعرفها غيرك.';
   $('#pwClose').hidden = !!forced;
-  $('#pwNew').value = ''; $('#pwNew2').value = ''; $('#pwResult').innerHTML = '';
+  $('#pwNew').value = ''; $('#pwNew2').value = ''; $('#pwCur').value = ''; $('#pwResult').innerHTML = '';
+  // التغيير الاختياري يطلب كلمة المرور الحالية للتحقق، فلا حاجة لتسجيل الخروج والدخول
+  $('#pwCurWrap').hidden = !!forced;
+  $('#pwLogout').textContent = forced ? 'تسجيل الخروج' : 'إلغاء';
   $('#pwModal').hidden = false;
   document.body.style.overflow = 'hidden';
-  setTimeout(() => $('#pwNew').focus(), 50);
+  setTimeout(() => $(forced ? '#pwNew' : '#pwCur').focus(), 50);
 }
 function closePwModal(){ $('#pwModal').hidden = true; document.body.style.overflow = ''; }
 $('#pwClose').addEventListener('click', () => { if(!pwForced) closePwModal(); });
-$('#pwLogout').addEventListener('click', () => { closePwModal(); auth.signOut(); });
+$('#pwLogout').addEventListener('click', () => { closePwModal(); if(pwForced) auth.signOut(); });
+$('#ownerPwBtn').addEventListener('click', () => openPwModal(false));
 $('#pwSave').addEventListener('click', async () => {
-  const a = $('#pwNew').value, b2 = $('#pwNew2').value;
+  const a = $('#pwNew').value, b2 = $('#pwNew2').value, cur = $('#pwCur').value;
   const say = m => { $('#pwResult').innerHTML = '<div class="checkin-result err">' + m + '</div>'; };
+  const needCur = !$('#pwCurWrap').hidden;
+  if(needCur && !cur){ say('اكتب كلمة المرور الحالية'); $('#pwCur').focus(); return; }
   if(a.length < 8){ say('كلمة المرور ٨ أحرف على الأقل'); return; }
   if(a !== b2){ say('كلمتا المرور غير متطابقتين'); return; }
   const btn = $('#pwSave'); btn.disabled = true;
   try{
+    if(needCur){
+      try{ await auth.currentUser.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(auth.currentUser.email, cur)); }
+      catch(e){
+        const c = e && e.code;
+        say(c === 'auth/too-many-requests' ? 'محاولات كثيرة، انتظر قليلًا ثم أعد المحاولة'
+          : (c === 'auth/wrong-password' || c === 'auth/invalid-credential' || c === 'auth/invalid-login-credentials') ? 'كلمة المرور الحالية غير صحيحة' : 'تعذّر التحقق، أعد المحاولة');
+        $('#pwCur').focus();
+        return;
+      }
+    }
     await auth.currentUser.updatePassword(a);
     if(myMustChange && orgRef){
       await orgRef.collection('members').doc(auth.currentUser.uid).update({ mustChange:false });
@@ -6239,7 +6324,11 @@ $('#pwSave').addEventListener('click', async () => {
     showToast('تم حفظ كلمة المرور الجديدة');
   }catch(e){
     console.error(e);
-    say(e && e.code === 'auth/requires-recent-login' ? 'سجّل الخروج ثم ادخل مرة أخرى وأعد المحاولة' : (e && e.code === 'auth/weak-password' ? 'كلمة المرور ضعيفة' : 'تعذّر الحفظ، أعد المحاولة'));
+    if(e && e.code === 'auth/requires-recent-login'){
+      // جلسة قديمة: نطلب كلمة المرور الحالية في النافذة نفسها بدل تسجيل الخروج
+      $('#pwCurWrap').hidden = false; $('#pwCur').focus();
+      say('للأمان، اكتب كلمة المرور الحالية ثم اضغط «حفظ كلمة المرور» مرة أخرى');
+    } else say(e && e.code === 'auth/weak-password' ? 'كلمة المرور ضعيفة' : 'تعذّر الحفظ، أعد المحاولة');
   }finally{ btn.disabled = false; }
 });
 
@@ -6406,7 +6495,7 @@ $('#accountsList').addEventListener('click', async e => {
   if(e.target.closest('[data-mypw]')){ openPwModal(false); return; }
   if(uBtn){
     const name = uBtn.dataset.user;
-    if(!confirm('تعيين كلمة مرور مؤقتة جديدة للحساب ' + name + '؟ تتوقف كلمة مروره الحالية فورًا، ويغيّر المؤقتة عند أول دخول.')) return;
+    if(!await uiConfirm('تعيين كلمة مرور مؤقتة جديدة للحساب ' + name + '؟ تتوقف كلمة مروره الحالية فورًا، ويغيّر المؤقتة عند أول دخول.', { title:'كلمة مرور مؤقتة', ok:'تعيين' })) return;
     try{
       const tp = await resetUserAccount(ORG, uBtn.dataset.ureset, name, uBtn.dataset.role);
       acctLog(ORG, 'acct', 'تعيين كلمة مرور مؤقتة للحساب: ' + name);
@@ -6422,7 +6511,7 @@ $('#accountsList').addEventListener('click', async e => {
     }catch(err){ showToast('تعذّر الإرسال'); }
   }
   if(rmBtn && !rmBtn.disabled){
-    if(!confirm('إلغاء صلاحية ' + rmBtn.dataset.email + '؟ ما راح يقدر يدخل بعدها.')) return;
+    if(!await uiConfirm('إلغاء صلاحية ' + rmBtn.dataset.email + '؟ ما راح يقدر يدخل بعدها.', { title:'إلغاء الصلاحية', ok:'إلغاء الصلاحية', cancel:'رجوع', danger:true })) return;
     try{
       const b = db.batch();
       b.delete(orgRef.collection('members').doc(rmBtn.dataset.remove));
@@ -6762,7 +6851,7 @@ function nTarget(e){
   }
   return false;
 }
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   if(e.target.closest('#bellBtn')){ togglePop(); return; }
   if(e.target.closest('#popReadAll')){ nMark(nVisible().filter(nIsUnread).map(n => n.id)); return; }
   if(e.target.closest('#popAllBtn')){ closePop(); goTab('notifs'); return; }
@@ -6770,7 +6859,7 @@ document.addEventListener('click', e => {
   if(e.target.closest('#npReadAll')){ nMark(nVisible().filter(nIsUnread).map(n => n.id)); return; }
   if(e.target.closest('#npClearAll')){
     const v = nVisible(); if(!v.length) return;
-    if(confirm('مسح كل الإشعارات؟')) nHide(v.map(n => n.id));
+    if(await uiConfirm('مسح كل الإشعارات؟', { title:'مسح الإشعارات', ok:'مسح', danger:true })) nHide(v.map(n => n.id));
     return;
   }
   const f = e.target.closest('#npFilters button'); if(f){ nFilter = f.dataset.nf; renderNotifPage(); return; }

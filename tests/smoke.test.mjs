@@ -67,7 +67,7 @@ function makeFirebase() {
   const wrapFs = () => fb._app.firestore();
   const f = Object.assign(() => wrapFs(), firebase.firestore);
   fb.firestore = Object.assign(function () { return fb._app.firestore(); }, { FieldValue: firebase.firestore.FieldValue, FieldPath: firebase.firestore.FieldPath, Timestamp: firebase.firestore.Timestamp });
-  fb.auth = function () { return fb._app.auth(); };
+  fb.auth = Object.assign(function () { return fb._app.auth(); }, { EmailAuthProvider: firebase.auth.EmailAuthProvider });
   return fb;
 }
 function page(url) {
@@ -78,6 +78,8 @@ function page(url) {
       w.TextEncoder = TextEncoder;
       w.confirm = () => true; w.alert = () => {}; w.print = () => {};
       w.prompt = (m, d) => (w.__prompt !== undefined ? w.__prompt : d);
+      // الموقع يستخدم نوافذ بهويته؛ في الاختبار تُجاب تلقائيًا عبر confirm و prompt أعلاه (إلا حيث نختبر النافذة نفسها)
+      w.__dlgHook = (k, m, v) => (k === 'confirm' ? w.confirm(m) : w.prompt(m, v));
       w.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} });
       w.scrollTo = () => {};
       w.console.error = (...a) => console.log('   [page error]', ...a.map(x => x && x.message ? x.code + ' ' + x.message : String(x).slice(0,200)));
@@ -147,6 +149,16 @@ ok(await until(() => A.q('#orgList').textContent.includes('boss@x.com'), 10000, 
 ok(!A.q('#orgList [data-oenter]'), 'لا يوجد زر دخول إلى بيانات الجهة');
 const denied = await A.ev("Promise.all(['recs','reqs','log','staffNotifs','days'].map(c => db.collection('orgs').doc('main').collection(c).get().then(() => 'ok', e => e.code)))");
 ok(denied.every(x => x === 'permission-denied'), 'القواعد تمنع المالك من قراءة بيانات الجهة مباشرة');
+// مالك المنصة يغيّر كلمة مروره من صفحة «المنصة» بلا بريد
+{ const signInOk = async (email, pw) => (await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password: pw, returnSecureToken: true }) })).ok;
+  A.ev("goTab('platform')"); A.click('#ownerPwBtn');
+  ok(!A.q('#pwModal').hidden && !A.q('#pwCurWrap').hidden && A.q('#pwLogout').textContent === 'إلغاء', 'زر «تغيير كلمة المرور» يفتح النافذة ويطلب كلمة المرور الحالية');
+  A.type('#pwCur', 'wrongpass1'); A.type('#pwNew', 'ownerNew2026'); A.type('#pwNew2', 'ownerNew2026'); A.click('#pwSave');
+  ok(await until(() => A.q('#pwResult').textContent.includes('الحالية غير صحيحة'), 8000, 'wrong cur'), 'كلمة المرور الحالية الخاطئة تُرفض');
+  A.type('#pwCur', 'password123'); A.click('#pwSave');
+  ok(await until(() => A.q('#pwModal').hidden, 10000, 'pw saved'), 'حُفظت كلمة المرور الجديدة وأُغلقت النافذة');
+  ok(await signInOk('owner@x.com', 'ownerNew2026') && !(await signInOk('owner@x.com', 'password123')), 'الدخول بالكلمة الجديدة يعمل والقديمة توقفت');
+  ok(A.ev('isOwner') && A.ev('auth.currentUser') !== null, 'المالك بقي مسجّل الدخول بعد التغيير'); }
 const oob = async (email) => {
   const r = await (await fetch(`http://127.0.0.1:9099/emulator/v1/projects/${PROJECT}/oobCodes`)).json();
   return (r.oobCodes || []).filter(x => x.email === email && x.requestType === 'PASSWORD_RESET').map(x => x.oobCode);
@@ -471,6 +483,23 @@ await env.withSecurityRulesDisabled(async c => {
   ok(ph.exists() && ph.data().p === '966501112222', 'المدير يضيف رقم جوال للمشرف');
 });
 ok(await until(() => (M.q('#manageList').textContent || '').includes('+966501112222'), 8000, 'phone row'), 'الرقم يظهر تحت اسم المشرف للمدير');
+// نافذة رقم الجوال بهوية «حاضر» لا نافذة المتصفح
+M.ev('window.__dlgHook = null');
+M.click(`.phone-btn[data-id="${sid2}"]`);
+ok(await until(() => !M.q('#uiDialog').hidden, 3000, 'dlg'), 'زر الجوال يفتح نافذة بهوية «حاضر»');
+ok(M.q('#dlgTitle').textContent === 'رقم جوال واتساب' && !M.q('#dlgField').hidden && M.q('#dlgInput').value === '+966501112222' && M.q('#dlgInput').getAttribute('inputmode') === 'tel', 'النافذة فيها العنوان والرقم الحالي ولوحة أرقام الهاتف');
+M.click('#dlgCancel');
+ok(M.q('#uiDialog').hidden, 'زر «إلغاء» يغلق النافذة');
+M.click(`.phone-btn[data-id="${sid2}"]`);
+await until(() => !M.q('#uiDialog').hidden, 3000, 'dlg2');
+M.type('#dlgInput', '0501112223'); M.click('#dlgOk');
+ok(await until(() => M.ev(`supPhones.get('${sid2}')`) === '966501112223', 8000, 'dlg save'), 'حفظ الرقم من النافذة');
+M.click(`.phone-btn[data-id="${sid2}"]`);
+await until(() => !M.q('#uiDialog').hidden, 3000, 'dlg3');
+M.type('#dlgInput', '+966 50 111 2222'); M.q('#dlgInput').dispatchEvent(new M.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+ok(await until(() => M.ev(`supPhones.get('${sid2}')`) === '966501112222' && M.q('#uiDialog').hidden, 8000, 'dlg enter'), 'زر Enter يحفظ من النافذة');
+M.ev('window.__dlgHook = (k, m, v) => (k === "confirm" ? window.confirm(m) : window.prompt(m, v))');
+ok(!/(^|[^\w.])(confirm|prompt|alert)\(/m.test(html.replace(/deferred\.prompt\(/g, '')), 'لا توجد نوافذ متصفح (confirm أو prompt أو alert) في الموقع');
 M.ev('window.__prompt = "abc"');
 M.click(`.phone-btn[data-id="${sid2}"]`);
 await sleep(1000);
