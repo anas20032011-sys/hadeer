@@ -409,6 +409,31 @@ await t('owner second migration window', setDoc(doc(legacy, 'orgs/m2'), { name: 
   await t('admin removes member', deleteDoc(doc(admin, 'orgs/a/members/BACK')), true);
   await t('removed member rejoins', setDoc(doc(back, 'orgs/a/members/BACK'), { role: 'admin', email: 'back@x.com' }), false);
 }
+// أرقام جوالات المشرفين: لمدير الجهة فقط
+{
+  await t('admin sets sup phone', setDoc(doc(admin, 'orgs/a/supPhones/SUP1aaaa'), { p: '966512345678' }), true);
+  await t('admin reads sup phone', getDoc(doc(admin, 'orgs/a/supPhones/SUP1aaaa')), true);
+  await t('admin lists sup phones', getDocs(collection(admin, 'orgs/a/supPhones')), true);
+  await t('monitor reads sup phone', getDoc(doc(mon, 'orgs/a/supPhones/SUP1aaaa')), false);
+  await t('monitor lists sup phones', getDocs(collection(mon, 'orgs/a/supPhones')), false);
+  await t('monitor sets sup phone', setDoc(doc(mon, 'orgs/a/supPhones/SUP2bbbb'), { p: '966512345678' }), false);
+  await t('public reads sup phone', getDoc(doc(pub, 'orgs/a/supPhones/SUP1aaaa')), false);
+  await t('supervisor reads own phone', getDoc(doc(sup('S1a'), 'orgs/a/supPhones/SUP1aaaa')), false);
+  await t('owner reads sup phone', getDoc(doc(legacy, 'orgs/a/supPhones/SUP1aaaa')), false);
+  await t('owner lists sup phones', getDocs(collection(legacy, 'orgs/a/supPhones')), false);
+  await t('other org admin reads phone', getDoc(doc(adminB, 'orgs/a/supPhones/SUP1aaaa')), false);
+  await t('phone for missing sup', setDoc(doc(admin, 'orgs/a/supPhones/NOPEnope'), { p: '966512345678' }), false);
+  await t('phone bad format', setDoc(doc(admin, 'orgs/a/supPhones/SUP2bbbb'), { p: '+966512345678' }), false);
+  await t('phone too short', setDoc(doc(admin, 'orgs/a/supPhones/SUP2bbbb'), { p: '1234567' }), false);
+  await t('phone extra key', setDoc(doc(admin, 'orgs/a/supPhones/SUP2bbbb'), { p: '966512345678', name: 'x' }), false);
+  { const b = writeBatch(admin);
+    b.set(doc(admin, 'orgs/a/sups/NEWsup01'), { name: 'جديد', createdAt: new Date().toISOString() });
+    b.set(doc(admin, 'orgs/a/supPhones/NEWsup01'), { p: '201001234567' });
+    await t('new sup with phone in one batch', b.commit(), true); }
+  await t('monitor deletes sup phone', deleteDoc(doc(mon, 'orgs/a/supPhones/SUP1aaaa')), false);
+  await t('admin deletes sup phone', deleteDoc(doc(admin, 'orgs/a/supPhones/SUP1aaaa')), true);
+  await t('public list of sups still works', getDocs(collection(pub, 'orgs/a/sups')), true);
+}
 console.log(`passed ${pass}, failed ${fail}`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

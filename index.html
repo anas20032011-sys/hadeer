@@ -310,6 +310,11 @@ table.heatmap.pin-table{ min-width:0; }
 .pin-table.pw td.pin{ letter-spacing:.5px; font-size:17px; }
 .pin-table td{ padding:10px 6px; font-size:15px; }
 .pin-table th{ padding:6px; }
+.wa-btn{ display:inline-flex; align-items:center; justify-content:center; gap:5px; background:#25D366; color:#fff !important; font-weight:800; font-size:13px; padding:7px 11px; border-radius:999px; text-decoration:none; white-space:nowrap; border:none; cursor:pointer; }
+.wa-btn:hover{ background:#1ebe5b; }
+.icon-btn.wa-ic{ color:#128C4A; }
+.sup-phone{ display:block; direction:ltr; text-align:right; font-size:12px; color:var(--slate); font-weight:600; margin-top:2px; }
+.pin-table td.wa{ text-align:center; width:1%; }
 .shift-sel{ max-width:150px; }
 .shift-row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
 .shift-row input[type=text]{ flex:1; min-width:120px; }
@@ -595,7 +600,7 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
 </head>
 <body>
 <!-- Icons: Lucide (ISC License) https://lucide.dev -->
-<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><symbol id="logo-mark" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="var(--mark-ring,currentColor)" stroke-width="3"/><rect x="19" y="19" width="26" height="26" rx="3" fill="none" stroke="currentColor" stroke-width="2.8"/><rect x="19" y="19" width="26" height="26" rx="3" fill="none" stroke="currentColor" stroke-width="2.8" transform="rotate(45 32 32)"/><path d="M25 32.5l5 5 9.5-10.5" fill="none" stroke="var(--mark-check,#F59E0B)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="logo-word" viewBox="-20 -1088 3716 1586"><path d="M641 -235Q681 -235 698.5 -208.5Q716 -182 716 -115Q716 -54 697.0 -27.0Q678 0 641 0Q601 0 569 -5Q550 -8 534 -12Q531 102 490 187Q442 285 347 357Q283 406 206.0 441.5Q129 477 54 498L-20 281Q120 234 200.5 194.5Q281 155 325 119Q370 83 390.0 48.0Q410 13 410 -23Q410 -50 399.5 -90.0Q389 -130 369 -188Q352 -237 321.0 -322.0Q290 -407 255 -497L422 -543Q432 -517 446.5 -473.5Q461 -430 471 -396Q485 -350 490.5 -331.5Q496 -313 506 -292Q516 -270 530 -259Q558 -235 641 -235ZM1394 12Q1359 12 1299.5 9.0Q1240 6 1171.0 3.0Q1102 0 1037 0H641Q604 0 585.0 -27.0Q566 -54 566 -115Q566 -182 583.5 -208.5Q601 -235 641 -235H876Q917 -235 925.5 -247.5Q934 -260 917 -301L786 -609L945 -622L1056 -324Q1192 -484 1330 -573Q1480 -670 1613 -670Q1712 -670 1791.0 -618.5Q1870 -567 1915.5 -476.5Q1961 -386 1961 -270Q1961 -236 1953.5 -196.5Q1946 -157 1932 -122Q1910 -76 1880.5 -55.5Q1851 -35 1801 -23Q1718 -3 1604.5 4.5Q1491 12 1394 12ZM1161 -227Q1220 -225 1276 -224Q1346 -221 1411 -221Q1529 -221 1619.5 -225.0Q1710 -229 1762 -240Q1800 -248 1813.5 -259.0Q1827 -270 1827 -284Q1827 -330 1788.5 -366.5Q1750 -403 1692.5 -424.5Q1635 -446 1579 -446Q1467 -446 1356 -383Q1258 -327 1161 -227ZM1465 -790 1282 -926 1395 -1070 1577 -934ZM2505 0Q2409 0 2355.5 -28.5Q2302 -57 2265 -112Q2247 -142 2236.5 -180.0Q2226 -218 2219.0 -271.5Q2212 -325 2204 -401Q2193 -507 2181.0 -607.5Q2169 -708 2154.5 -821.0Q2140 -934 2121 -1078L2293 -1088Q2305 -978 2316.0 -853.5Q2327 -729 2336.5 -619.0Q2346 -509 2351 -442Q2356 -366 2365.5 -323.0Q2375 -280 2400 -260Q2429 -235 2505 -235Q2545 -235 2562.5 -208.5Q2580 -182 2580 -115Q2580 -54 2561.0 -27.0Q2542 0 2505 0ZM2505 0Q2468 0 2449.0 -27.0Q2430 -54 2430 -115Q2430 -182 2447.5 -208.5Q2465 -235 2505 -235H2558Q2692 -235 2837.5 -260.0Q2983 -285 3124 -330Q3233 -364 3327 -406Q3291 -416 3256 -426Q3212 -438 3197 -441Q3124 -459 3060.5 -469.5Q2997 -480 2941 -480Q2835 -480 2789.0 -440.0Q2743 -400 2713 -350L2606 -413Q2647 -534 2728.0 -615.0Q2809 -696 2945 -696Q3023 -696 3103.5 -674.0Q3184 -652 3313 -609Q3383 -586 3446.5 -570.0Q3510 -554 3571.5 -546.0Q3633 -538 3696 -538L3666 -325Q3563 -325 3468.5 -287.0Q3374 -249 3270 -198Q3177 -153 3069.5 -107.0Q2962 -61 2829.5 -30.5Q2697 0 2528 0Z" fill="currentColor"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol><symbol id="i-circle-check-big" viewBox="0 0 24 24"><path d="M21.801 10A10 10 0 1 1 17 3.335" /> <path d="m9 11 3 3L22 4" /></symbol><symbol id="i-user-round" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /></symbol><symbol id="i-layout-dashboard" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1" /> <rect width="7" height="5" x="14" y="3" rx="1" /> <rect width="7" height="9" x="14" y="12" rx="1" /> <rect width="7" height="5" x="3" y="16" rx="1" /></symbol><symbol id="i-calendar-check" viewBox="0 0 24 24"><path d="M8 2v3" /> <path d="M16 2v3" /> <rect x="3" y="3" width="18" height="18" rx="2" /> <path d="M3 9h18" /> <path d="m9 15 2 2 4-4" /></symbol><symbol id="i-chart-column" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" /> <path d="M18 17V9" /> <path d="M13 17V5" /> <path d="M8 17v-3" /></symbol><symbol id="i-chart-pie" viewBox="0 0 24 24"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /> <path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /> <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /></symbol><symbol id="i-qr-code" viewBox="0 0 24 24"><rect width="5" height="5" x="3" y="3" rx="1" /> <rect width="5" height="5" x="16" y="3" rx="1" /> <rect width="5" height="5" x="3" y="16" rx="1" /> <path d="M21 16h-3a2 2 0 0 0-2 2v3" /> <path d="M21 21v.01" /> <path d="M12 7v3a2 2 0 0 1-2 2H7" /> <path d="M3 12h.01" /> <path d="M12 3h.01" /> <path d="M12 16v.01" /> <path d="M16 12h1" /> <path d="M21 12v.01" /> <path d="M12 21v-1" /></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol><symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></symbol><symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol><symbol id="i-log-in" viewBox="0 0 24 24"><path d="m10 17 5-5-5-5" /> <path d="M15 12H3" /> <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 6v6l4 2" /></symbol><symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0" /> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" /> <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" /> <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" /> <path d="m2 2 20 20" /></symbol><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></symbol><symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /></symbol><symbol id="i-file-spreadsheet" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M8 13h2" /> <path d="M14 13h2" /> <path d="M8 17h2" /> <path d="M14 17h2" /></symbol><symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol><symbol id="i-user-check" viewBox="0 0 24 24"><path d="m16 11 2 2 4-4" /> <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <circle cx="9" cy="7" r="4" /></symbol><symbol id="i-user-x" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <circle cx="9" cy="7" r="4" /> <line x1="17" x2="22" y1="8" y2="13" /> <line x1="22" x2="17" y1="8" y2="13" /></symbol><symbol id="i-alarm-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" /> <path d="M12 9v4l2 2" /> <path d="M5 3 2 6" /> <path d="m22 6-3-3" /> <path d="M6.38 18.7 4 21" /> <path d="M17.64 18.67 20 21" /></symbol><symbol id="i-calendar-off" viewBox="0 0 24 24"><path d="M16 2v3" /> <path d="m2 2 20 20" /> <path d="M21 9h-5.5" /> <path d="M3 9h6" /> <path d="M3.586 3.586A2 2 0 003 5v14a2 2 0 002 2h14a2 2 0 001.414-.586" /> <path d="M8.656 3H19a2 2 0 012 2v10.344" /></symbol><symbol id="i-door-open" viewBox="0 0 24 24"><path d="M10 21H2" /> <path d="M10 3H7a2 2 0 00-2 2v16" /> <path d="M14 12h.01" /> <path d="M19 21V5a2 2 0 00-1.675-1.974l-6.163-1.013A1 1 0 0010 3v18a1 1 0 001.124.992z" /> <path d="M22 21h-3" /></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol><symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /> <rect x="2" y="4" width="20" height="16" rx="2" /></symbol><symbol id="i-key-round" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" /> <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" /></symbol><symbol id="i-fingerprint" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" /> <path d="M14 13.12c0 2.38 0 6.38-1 8.88" /> <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" /> <path d="M2 12a10 10 0 0 1 18-6" /> <path d="M2 16h.01" /> <path d="M21.8 16c.2-2 .131-5.354 0-6" /> <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" /> <path d="M8.65 22c.21-.66.45-1.32.57-2" /> <path d="M9 6.8a6 6 0 0 1 9 5.2v2" /></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol><symbol id="i-badge-check" viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" /> <path d="m16 9-5.5 5.5L8 12" /></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /> <path d="m21.854 2.147-10.94 10.939" /></symbol><symbol id="i-smartphone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2" /> <path d="M12 18h.01" /></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /> <path d="M20 2v4" /> <path d="M22 4h-4" /> <circle cx="4" cy="20" r="2" /></symbol><symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <line x1="12" x2="12" y1="8" y2="12" /> <line x1="12" x2="12.01" y1="16" y2="16" /></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14" /> <path d="M5 2h14" /> <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" /> <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" /></symbol><symbol id="i-trending-up" viewBox="0 0 24 24"><path d="M16 7h6v6" /> <path d="m22 7-8.5 8.5-5-5L2 17" /></symbol><symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></symbol><symbol id="i-building-2" viewBox="0 0 24 24"><path d="M10 12h4" /> <path d="M10 8h4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" /> <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" /></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></symbol></svg>
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><symbol id="logo-mark" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="var(--mark-ring,currentColor)" stroke-width="3"/><rect x="19" y="19" width="26" height="26" rx="3" fill="none" stroke="currentColor" stroke-width="2.8"/><rect x="19" y="19" width="26" height="26" rx="3" fill="none" stroke="currentColor" stroke-width="2.8" transform="rotate(45 32 32)"/><path d="M25 32.5l5 5 9.5-10.5" fill="none" stroke="var(--mark-check,#F59E0B)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="logo-word" viewBox="-20 -1088 3716 1586"><path d="M641 -235Q681 -235 698.5 -208.5Q716 -182 716 -115Q716 -54 697.0 -27.0Q678 0 641 0Q601 0 569 -5Q550 -8 534 -12Q531 102 490 187Q442 285 347 357Q283 406 206.0 441.5Q129 477 54 498L-20 281Q120 234 200.5 194.5Q281 155 325 119Q370 83 390.0 48.0Q410 13 410 -23Q410 -50 399.5 -90.0Q389 -130 369 -188Q352 -237 321.0 -322.0Q290 -407 255 -497L422 -543Q432 -517 446.5 -473.5Q461 -430 471 -396Q485 -350 490.5 -331.5Q496 -313 506 -292Q516 -270 530 -259Q558 -235 641 -235ZM1394 12Q1359 12 1299.5 9.0Q1240 6 1171.0 3.0Q1102 0 1037 0H641Q604 0 585.0 -27.0Q566 -54 566 -115Q566 -182 583.5 -208.5Q601 -235 641 -235H876Q917 -235 925.5 -247.5Q934 -260 917 -301L786 -609L945 -622L1056 -324Q1192 -484 1330 -573Q1480 -670 1613 -670Q1712 -670 1791.0 -618.5Q1870 -567 1915.5 -476.5Q1961 -386 1961 -270Q1961 -236 1953.5 -196.5Q1946 -157 1932 -122Q1910 -76 1880.5 -55.5Q1851 -35 1801 -23Q1718 -3 1604.5 4.5Q1491 12 1394 12ZM1161 -227Q1220 -225 1276 -224Q1346 -221 1411 -221Q1529 -221 1619.5 -225.0Q1710 -229 1762 -240Q1800 -248 1813.5 -259.0Q1827 -270 1827 -284Q1827 -330 1788.5 -366.5Q1750 -403 1692.5 -424.5Q1635 -446 1579 -446Q1467 -446 1356 -383Q1258 -327 1161 -227ZM1465 -790 1282 -926 1395 -1070 1577 -934ZM2505 0Q2409 0 2355.5 -28.5Q2302 -57 2265 -112Q2247 -142 2236.5 -180.0Q2226 -218 2219.0 -271.5Q2212 -325 2204 -401Q2193 -507 2181.0 -607.5Q2169 -708 2154.5 -821.0Q2140 -934 2121 -1078L2293 -1088Q2305 -978 2316.0 -853.5Q2327 -729 2336.5 -619.0Q2346 -509 2351 -442Q2356 -366 2365.5 -323.0Q2375 -280 2400 -260Q2429 -235 2505 -235Q2545 -235 2562.5 -208.5Q2580 -182 2580 -115Q2580 -54 2561.0 -27.0Q2542 0 2505 0ZM2505 0Q2468 0 2449.0 -27.0Q2430 -54 2430 -115Q2430 -182 2447.5 -208.5Q2465 -235 2505 -235H2558Q2692 -235 2837.5 -260.0Q2983 -285 3124 -330Q3233 -364 3327 -406Q3291 -416 3256 -426Q3212 -438 3197 -441Q3124 -459 3060.5 -469.5Q2997 -480 2941 -480Q2835 -480 2789.0 -440.0Q2743 -400 2713 -350L2606 -413Q2647 -534 2728.0 -615.0Q2809 -696 2945 -696Q3023 -696 3103.5 -674.0Q3184 -652 3313 -609Q3383 -586 3446.5 -570.0Q3510 -554 3571.5 -546.0Q3633 -538 3696 -538L3666 -325Q3563 -325 3468.5 -287.0Q3374 -249 3270 -198Q3177 -153 3069.5 -107.0Q2962 -61 2829.5 -30.5Q2697 0 2528 0Z" fill="currentColor"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol><symbol id="i-circle-check-big" viewBox="0 0 24 24"><path d="M21.801 10A10 10 0 1 1 17 3.335" /> <path d="m9 11 3 3L22 4" /></symbol><symbol id="i-user-round" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /></symbol><symbol id="i-layout-dashboard" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1" /> <rect width="7" height="5" x="14" y="3" rx="1" /> <rect width="7" height="9" x="14" y="12" rx="1" /> <rect width="7" height="5" x="3" y="16" rx="1" /></symbol><symbol id="i-calendar-check" viewBox="0 0 24 24"><path d="M8 2v3" /> <path d="M16 2v3" /> <rect x="3" y="3" width="18" height="18" rx="2" /> <path d="M3 9h18" /> <path d="m9 15 2 2 4-4" /></symbol><symbol id="i-chart-column" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" /> <path d="M18 17V9" /> <path d="M13 17V5" /> <path d="M8 17v-3" /></symbol><symbol id="i-chart-pie" viewBox="0 0 24 24"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /> <path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /> <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /></symbol><symbol id="i-qr-code" viewBox="0 0 24 24"><rect width="5" height="5" x="3" y="3" rx="1" /> <rect width="5" height="5" x="16" y="3" rx="1" /> <rect width="5" height="5" x="3" y="16" rx="1" /> <path d="M21 16h-3a2 2 0 0 0-2 2v3" /> <path d="M21 21v.01" /> <path d="M12 7v3a2 2 0 0 1-2 2H7" /> <path d="M3 12h.01" /> <path d="M12 3h.01" /> <path d="M12 16v.01" /> <path d="M16 12h1" /> <path d="M21 12v.01" /> <path d="M12 21v-1" /></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol><symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></symbol><symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol><symbol id="i-log-in" viewBox="0 0 24 24"><path d="m10 17 5-5-5-5" /> <path d="M15 12H3" /> <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 6v6l4 2" /></symbol><symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0" /> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" /> <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" /> <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" /> <path d="m2 2 20 20" /></symbol><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></symbol><symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /></symbol><symbol id="i-file-spreadsheet" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M8 13h2" /> <path d="M14 13h2" /> <path d="M8 17h2" /> <path d="M14 17h2" /></symbol><symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol><symbol id="i-user-check" viewBox="0 0 24 24"><path d="m16 11 2 2 4-4" /> <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <circle cx="9" cy="7" r="4" /></symbol><symbol id="i-user-x" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <circle cx="9" cy="7" r="4" /> <line x1="17" x2="22" y1="8" y2="13" /> <line x1="22" x2="17" y1="8" y2="13" /></symbol><symbol id="i-alarm-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" /> <path d="M12 9v4l2 2" /> <path d="M5 3 2 6" /> <path d="m22 6-3-3" /> <path d="M6.38 18.7 4 21" /> <path d="M17.64 18.67 20 21" /></symbol><symbol id="i-calendar-off" viewBox="0 0 24 24"><path d="M16 2v3" /> <path d="m2 2 20 20" /> <path d="M21 9h-5.5" /> <path d="M3 9h6" /> <path d="M3.586 3.586A2 2 0 003 5v14a2 2 0 002 2h14a2 2 0 001.414-.586" /> <path d="M8.656 3H19a2 2 0 012 2v10.344" /></symbol><symbol id="i-door-open" viewBox="0 0 24 24"><path d="M10 21H2" /> <path d="M10 3H7a2 2 0 00-2 2v16" /> <path d="M14 12h.01" /> <path d="M19 21V5a2 2 0 00-1.675-1.974l-6.163-1.013A1 1 0 0010 3v18a1 1 0 001.124.992z" /> <path d="M22 21h-3" /></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol><symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /> <rect x="2" y="4" width="20" height="16" rx="2" /></symbol><symbol id="i-key-round" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" /> <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" /></symbol><symbol id="i-fingerprint" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" /> <path d="M14 13.12c0 2.38 0 6.38-1 8.88" /> <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" /> <path d="M2 12a10 10 0 0 1 18-6" /> <path d="M2 16h.01" /> <path d="M21.8 16c.2-2 .131-5.354 0-6" /> <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" /> <path d="M8.65 22c.21-.66.45-1.32.57-2" /> <path d="M9 6.8a6 6 0 0 1 9 5.2v2" /></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol><symbol id="i-badge-check" viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" /> <path d="m16 9-5.5 5.5L8 12" /></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /> <path d="m21.854 2.147-10.94 10.939" /></symbol><symbol id="i-smartphone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2" /> <path d="M12 18h.01" /></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /> <path d="M20 2v4" /> <path d="M22 4h-4" /> <circle cx="4" cy="20" r="2" /></symbol><symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <line x1="12" x2="12" y1="8" y2="12" /> <line x1="12" x2="12.01" y1="16" y2="16" /></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14" /> <path d="M5 2h14" /> <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" /> <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" /></symbol><symbol id="i-trending-up" viewBox="0 0 24 24"><path d="M16 7h6v6" /> <path d="m22 7-8.5 8.5-5-5L2 17" /></symbol><symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></symbol><symbol id="i-building-2" viewBox="0 0 24 24"><path d="M10 12h4" /> <path d="M10 8h4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" /> <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" /></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol><symbol id="i-message-circle" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384" /></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></symbol></svg>
 <div id="appShell">
   <aside class="sidebar" id="sidebar">
     <div class="sb-brand">
@@ -1028,6 +1033,7 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
       <div class="add-row">
         <input type="text" id="newSupName" placeholder="اسم المشرف الجديد">
         <input type="text" id="newSupPin" placeholder="رمز من ٦ أرقام (اختياري)" maxlength="6" inputmode="numeric" style="max-width:170px;">
+        <input type="text" id="newSupPhone" placeholder="جوال واتساب (اختياري)" inputmode="tel" autocomplete="off" style="max-width:190px;" title="مع رمز الدولة، أو رقم سعودي يبدأ بـ 05">
         <select id="newSupShift" class="shift-sel" aria-label="الدوام"></select>
         <button id="addSupBtn">إضافة</button>
       </div>
@@ -1105,7 +1111,7 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
   <div class="modal-card">
     <div class="modal-head"><h3 id="pmTitle">رموز المشرفين</h3><button class="icon-btn del-btn" id="pmClose" type="button" aria-label="إغلاق"><svg class="ic sm" aria-hidden="true"><use href="#i-x"/></svg></button></div>
     <div class="note" id="pmNote" style="margin-top:0;">هذه الرموز لا تُحفظ في النظام ولن تظهر مرة أخرى. سلّم كل مشرف رمزه على انفراد، ويستطيع تغييره من صفحة «سجلي».</div>
-    <div class="heatmap-wrap"><table class="heatmap pin-table"><thead><tr><th id="pmH1">المشرف</th><th id="pmH2">الرمز</th></tr></thead><tbody id="pmTable"></tbody></table></div>
+    <div class="heatmap-wrap"><table class="heatmap pin-table"><thead><tr><th id="pmH1">المشرف</th><th id="pmH2">الرمز</th><th id="pmH3" hidden>إرسال</th></tr></thead><tbody id="pmTable"></tbody></table></div>
     <div class="modal-actions"><button class="primary-btn" id="pmDownload" type="button">تنزيل ملف Excel</button><button class="btn-ghost" id="pmDone" type="button">تم، حفظتها</button></div>
   </div>
 </div>
@@ -3510,6 +3516,8 @@ const addDays = (dateStr, n) => { const d = new Date(dateStr + 'T00:00:00'); d.s
 
 let ORG = null, orgRef = null, orgInfo = null, orgMode = '', orgLoaded = false, defaultOrg = null;
 let recDocs = new Map(), dayDocs = new Set(), supDocs = new Map(), pubSups = new Map();
+// أرقام جوالات المشرفين: في مجموعة خاصة يقرؤها مدير الجهة فقط (قائمة المشرفين نفسها عامة لصفحة التحضير)
+let supPhones = new Map(), phonesOrg = null;
 let loadedFrom = null, unsubs = [], rebuildT = null;
 let synced = { recs:{}, days:new Set(), sups:{}, settings:'' };
 
@@ -3658,6 +3666,7 @@ async function doSave(){
       const o = synced.sups[id];
       if(o.uid) ops.push(['delete', db.collection('supAccounts').doc(o.uid)]);
       ops.push(['delete', orgRef.collection('sups').doc(id)]);
+      ops.push(['delete', orgRef.collection('supPhones').doc(id)]);
     }
     for(const x of state.supervisors){
       const o = synced.sups[x.id];
@@ -3717,7 +3726,7 @@ function attachOrg(org, mode){
   if(ORG === org && orgMode === mode) return;
   detachAll();
   if(meReqUnsub){ meReqUnsub(); meReqUnsub = null; }
-  recDocs = new Map(); dayDocs = new Set(); supDocs = new Map();
+  recDocs = new Map(); dayDocs = new Set(); supDocs = new Map(); supPhones = new Map(); phonesOrg = null;
   if(ORG !== org) pubSups = new Map();
   requests = []; loadedFrom = null; nPruned = false; nIdent = '__reset__';
   ORG = org || null; orgMode = mode; orgRef = ORG ? db.collection('orgs').doc(ORG) : null; orgInfo = null; orgLoaded = false;
@@ -4588,6 +4597,7 @@ function renderManage(){
   const ns = $('#newSupShift'); const nsv = ns.value; ns.innerHTML = shiftOptions(nsv); ns.style.display = Object.keys(state.settings.shifts || {}).length ? '' : 'none';
   const hasShifts = Object.keys(state.settings.shifts || {}).length > 0;
   const admin = currentRole === 'admin';
+  if(admin) watchPhones();
 
   const list = $('#manageList');
   if(state.supervisors.length === 0){
@@ -4596,9 +4606,11 @@ function renderManage(){
   }
   list.innerHTML = state.supervisors.map(sup => `
     <div class="manage-row">
-      <div class="sup-name"><span class="avatar">${esc(initials(sup.name))}</span>${esc(sup.name)}${sup.login ? '' : ' <span class="pin-tag" style="background:var(--late-bg); color:var(--late-ink);">بلا رمز</span>'}</div>
+      <div class="sup-name"><span class="avatar">${esc(initials(sup.name))}</span><span>${esc(sup.name)}${sup.login ? '' : ' <span class="pin-tag" style="background:var(--late-bg); color:var(--late-ink);">بلا رمز</span>'}${admin && supPhones.get(sup.id) ? `<span class="sup-phone">+${esc(supPhones.get(sup.id))}</span>` : ''}</span></div>
       <div class="row-actions">
         ${hasShifts ? `<select class="shift-sel" data-supshift="${esc(sup.id)}" ${admin ? '' : 'disabled'} aria-label="دوام ${esc(sup.name)}">${shiftOptions(sup.shift)}</select>` : ''}
+        ${admin ? `<button class="icon-btn wa-ic wa-send" data-id="${esc(sup.id)}" title="إرسال رمز جديد عبر واتساب" aria-label="إرسال رمز جديد لـ ${esc(sup.name)} عبر واتساب">${ic('message-circle', 'sm')}</button>
+        <button class="icon-btn phone-btn" data-id="${esc(sup.id)}" title="${supPhones.get(sup.id) ? 'تعديل رقم الجوال' : 'إضافة رقم جوال'}" aria-label="رقم جوال ${esc(sup.name)}">${ic('phone', 'sm')}</button>` : ''}
         <button class="icon-btn edit-btn" data-id="${esc(sup.id)}" title="إعادة تعيين الرمز" aria-label="إعادة تعيين رمز ${esc(sup.name)}">${ic('key-round', 'sm')}</button>
         <button class="icon-btn del-btn" data-id="${esc(sup.id)}" title="حذف" aria-label="حذف ${esc(sup.name)}">${ic('x', 'sm')}</button>
       </div>
@@ -4665,7 +4677,7 @@ async function createSupAccount(supId, pin){
   return { login, uid };
 }
 // ينشئ المشرف وحسابه ويربطهما (للمدير)
-async function createSupervisor(org, name, pin, shift){
+async function createSupervisor(org, name, pin, shift, phone){
   const id = newId();
   const acc = await createSupAccount(id, pin);
   const ref = db.collection('orgs').doc(org);
@@ -4674,6 +4686,7 @@ async function createSupervisor(org, name, pin, shift){
   if(shift) doc.shift = shift;
   b.set(ref.collection('sups').doc(id), doc);
   b.set(db.collection('supAccounts').doc(acc.uid), { org, supId:id });
+  if(phone) b.set(ref.collection('supPhones').doc(id), { p:phone });
   await b.commit();
   return id;
 }
@@ -4696,7 +4709,11 @@ function showPins(rows, title, opt){
   $('#pmTable').closest('table').classList.toggle('pw', !!opt);
   $('#pmH1').textContent = pmOpt.h1; $('#pmH2').textContent = pmOpt.h2; $('#pmNote').textContent = pmOpt.note;
   $('#pmTitle').textContent = title || 'رموز المشرفين';
-  $('#pmTable').innerHTML = pmRows.map(r => '<tr><td>' + esc(r.name) + '</td><td class="pin">' + esc(r.pin) + '</td></tr>').join('');
+  const wa = pmRows.some(r => r.wa);
+  $('#pmH3').hidden = !wa;
+  $('#pmTable').innerHTML = pmRows.map(r => '<tr><td>' + esc(r.name) + '</td><td class="pin">' + esc(r.pin) + '</td>' +
+    (wa ? '<td class="wa">' + (r.wa ? '<a class="wa-btn" target="_blank" rel="noopener" href="' + esc(waLink(supPhones.get(r.id) || '', supWaText(r.name, r.pin))) + '" title="' +
+      (supPhones.get(r.id) ? 'فتح محادثة المشرف في واتساب' : 'لا يوجد رقم، ستختار جهة الاتصال في واتساب') + '">' + ic('message-circle', 'sm') + 'واتساب</a>' : '') + '</td>' : '') + '</tr>').join('');
   $('#pinModal').hidden = false;
   document.body.style.overflow = 'hidden';
 }
@@ -4714,21 +4731,63 @@ $('#pmDownload').addEventListener('click', () => {
   XLSX.writeFile(wb, pmOpt.file + '-' + fmtDate(new Date()) + '.xlsx');
 });
 
+// ---------- إرسال الرمز عبر واتساب ----------
+// يقبل الرقم مع رمز الدولة (+966… أو 00966…) أو رقمًا سعوديًا محليًا يبدأ بـ 05. يُرجع الأرقام فقط، أو '' إذا كان فارغًا، أو null إذا كان غير صالح
+function normPhone(v){
+  let d = String(v ?? '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g, c => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[^\d+]/g, '');
+  if(!d) return String(v ?? '').trim() ? null : '';
+  if(d.startsWith('+')) d = d.slice(1);
+  else if(d.startsWith('00')) d = d.slice(2);
+  else if(/^05\d{8}$/.test(d)) d = '966' + d.slice(1);
+  else if(/^5\d{8}$/.test(d)) d = '966' + d;
+  d = d.replace(/\D/g, '');
+  return /^[1-9]\d{7,14}$/.test(d) ? d : null;
+}
+const PHONE_HINT = 'اكتب الرقم مع رمز الدولة مثل +966512345678، أو رقمًا سعوديًا يبدأ بـ 05';
+function checkinUrl(){ return location.origin + location.pathname + (ORG ? '?o=' + ORG : ''); }
+function supWaText(name, pin){
+  return 'السلام عليكم ' + name + '\n' +
+    'هذا رمزك في تطبيق «حاضر»: ' + pin + '\n' +
+    'رابط التحضير: ' + checkinUrl() + '\n' +
+    'الرمز خاص بك، فلا تشاركه مع أحد.';
+}
+function waLink(phone, text){ return 'https://wa.me/' + (phone || '') + '?text=' + encodeURIComponent(text); }
+function watchPhones(){
+  if(orgMode !== 'staff' || !orgRef || currentRole !== 'admin' || phonesOrg === ORG) return;
+  phonesOrg = ORG;
+  unsubs.push(orgRef.collection('supPhones').onSnapshot(x => {
+    supPhones = new Map(x.docs.map(d => [d.id, d.data().p]));
+    if(document.querySelector('#manageList')) renderManage();
+  }, err => { console.error(err); phonesOrg = null; }));
+}
+async function resetSupPin(sup, pin){
+  const acc = await createSupAccount(sup.id, pin);
+  const b = db.batch();
+  b.set(orgRef.collection('sups').doc(sup.id), { login:acc.login, uid:acc.uid }, { merge:true });
+  b.set(db.collection('supAccounts').doc(acc.uid), { org:ORG, supId:sup.id });
+  if(sup.uid) b.delete(db.collection('supAccounts').doc(sup.uid));
+  await b.commit();
+  logEdit('sup', sup.id, '', 'أعاد تعيين رمز ' + sup.name);
+}
+
 async function addSupervisor(){
   if(currentRole !== 'admin'){ showToast('هذه الصلاحية لمدير النظام فقط'); return; }
   const name = cleanName($('#newSupName').value);
   let pin = $('#newSupPin').value.trim();
   const shift = $('#newSupShift').value || '';
+  const phone = normPhone($('#newSupPhone').value);
   if(!name){ showToast('اكتب اسم المشرف'); return; }
+  if(phone === null){ showToast(PHONE_HINT); return; }
   if(pin && !/^\d{6}$/.test(pin)){ showToast('الرمز ٦ أرقام، أو اتركه فارغًا ليُولَّد تلقائيًا'); return; }
   if(state.supervisors.some(x => x.name === name) && !confirm('يوجد مشرف بالاسم نفسه. إضافته مرة أخرى؟')) return;
   if(!pin) pin = randomPin();
   const btn = $('#addSupBtn'); btn.disabled = true;
   try{
-    await createSupervisor(ORG, name, pin, shift);
+    const id = await createSupervisor(ORG, name, pin, shift, phone);
+    if(phone) supPhones.set(id, phone);
     logEdit('sup', '', '', 'أضاف المشرف ' + name);
-    $('#newSupName').value = ''; $('#newSupPin').value = '';
-    showPins([{ name, pin }], 'رمز المشرف الجديد');
+    $('#newSupName').value = ''; $('#newSupPin').value = ''; $('#newSupPhone').value = '';
+    showPins([{ name, pin, id, wa:true }], 'رمز المشرف الجديد');
   }catch(e){ console.error(e); showToast(accErrMsg(e)); }
   finally{ btn.disabled = false; }
 }
@@ -4746,7 +4805,9 @@ $('#manageList').addEventListener('change', e => {
 $('#manageList').addEventListener('click', async e => {
   const delBtn = e.target.closest('.del-btn');
   const editBtn = e.target.closest('.edit-btn');
-  if(!delBtn && !editBtn) return;
+  const waBtn = e.target.closest('.wa-send');
+  const phoneBtn = e.target.closest('.phone-btn');
+  if(!delBtn && !editBtn && !waBtn && !phoneBtn) return;
   if(currentRole !== 'admin'){ showToast('هذه الصلاحية لمدير النظام فقط'); return; }
   if(delBtn){
     if(!confirm('حذف هذا المشرف؟ سيتم حذف سجلات حضوره أيضًا.')) return;
@@ -4768,23 +4829,48 @@ $('#manageList').addEventListener('click', async e => {
     if(!/^\d{6}$/.test(pin)){ showToast('الرمز ٦ أرقام'); return; }
     editBtn.disabled = true;
     try{
-      const acc = await createSupAccount(sup.id, pin);
-      const b = db.batch();
-      b.set(orgRef.collection('sups').doc(sup.id), { login:acc.login, uid:acc.uid }, { merge:true });
-      b.set(db.collection('supAccounts').doc(acc.uid), { org:ORG, supId:sup.id });
-      if(sup.uid) b.delete(db.collection('supAccounts').doc(sup.uid));
-      await b.commit();
-      logEdit('sup', sup.id, '', 'أعاد تعيين رمز ' + sup.name);
-      showPins([{ name:sup.name, pin }], 'الرمز الجديد');
+      await resetSupPin(sup, pin);
+      showPins([{ name:sup.name, pin, id:sup.id, wa:true }], 'الرمز الجديد');
     }catch(err){ console.error(err); showToast(accErrMsg(err)); }
     finally{ editBtn.disabled = false; }
+  }
+  // الرموز لا تُحفظ، فإرسال الرمز يعني إنشاء رمز جديد ثم فتح واتساب من نافذة الرموز
+  if(waBtn){
+    const sup = state.supervisors.find(s => s.id === waBtn.dataset.id);
+    if(!sup) return;
+    if(!confirm('الرموز لا تُحفظ في النظام، لذلك سيُنشأ رمز جديد لـ ' + sup.name + ' ويتوقف رمزه القديم، ثم ترسله له عبر واتساب. متابعة؟')) return;
+    const pin = randomPin();
+    waBtn.disabled = true;
+    try{
+      await resetSupPin(sup, pin);
+      showPins([{ name:sup.name, pin, id:sup.id, wa:true }], 'أرسل الرمز الجديد عبر واتساب');
+    }catch(err){ console.error(err); showToast(accErrMsg(err)); }
+    finally{ waBtn.disabled = false; }
+  }
+  if(phoneBtn){
+    const sup = state.supervisors.find(s => s.id === phoneBtn.dataset.id);
+    if(!sup) return;
+    const cur = supPhones.get(sup.id) || '';
+    const v = prompt('رقم جوال ' + sup.name + ' في واتساب.\n' + PHONE_HINT + '.\nاتركه فارغًا لحذف الرقم.', cur ? '+' + cur : '');
+    if(v === null) return;
+    const phone = normPhone(v);
+    if(phone === null){ showToast(PHONE_HINT); return; }
+    if(phone === cur) return;
+    const ref = orgRef.collection('supPhones').doc(sup.id);
+    try{
+      if(phone) await ref.set({ p:phone }); else await ref.delete();
+      if(phone) supPhones.set(sup.id, phone); else supPhones.delete(sup.id);
+      logEdit('sup', sup.id, '', (phone ? (cur ? 'عدّل رقم جوال ' : 'أضاف رقم جوال ') : 'حذف رقم جوال ') + sup.name);
+      renderManage();
+      showToast(phone ? 'تم حفظ الرقم' : 'تم حذف الرقم');
+    }catch(err){ console.error(err); showToast(err && err.code === 'permission-denied' ? 'ليست لديك صلاحية، تأكد من نشر قواعد Firestore الجديدة' : 'تعذّر حفظ الرقم'); }
   }
 });
 
 // ---------- استيراد المشرفين من Excel ----------
 $('#importTplBtn').addEventListener('click', () => {
-  const ws = XLSX.utils.aoa_to_sheet([['الاسم', 'الرمز (اختياري)', 'الدوام (اختياري)'], ['محمد أحمد', '', ''], ['خالد سعيد', '', '']]);
-  ws['!cols'] = [{ wch:30 }, { wch:16 }, { wch:20 }];
+  const ws = XLSX.utils.aoa_to_sheet([['الاسم', 'الرمز (اختياري)', 'الدوام (اختياري)', 'جوال واتساب (اختياري)'], ['محمد أحمد', '', '', '0512345678'], ['خالد سعيد', '', '', '']]);
+  ws['!cols'] = [{ wch:30 }, { wch:16 }, { wch:20 }, { wch:22 }];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'المشرفون');
   XLSX.writeFile(wb, 'نموذج-استيراد-المشرفين.xlsx');
 });
@@ -4798,7 +4884,7 @@ function parseSupRows(rows){
   if(!rows.length) return [];
   const head = rows[0].map(c => String(c ?? '').trim().toLowerCase());
   const find = keys => head.findIndex(h => keys.some(k => h.includes(k)));
-  let ni = find(['اسم', 'name']), pi = find(['رمز', 'pin', 'code']), si = find(['دوام', 'shift']);
+  let ni = find(['اسم', 'name']), pi = find(['رمز', 'pin', 'code']), si = find(['دوام', 'shift']), mi = find(['جوال', 'هاتف', 'واتس', 'phone', 'mobile', 'whatsapp']);
   let body = rows.slice(1);
   if(ni < 0){ ni = 0; pi = pi < 0 ? 1 : pi; body = rows; }
   const shifts = state.settings.shifts || {};
@@ -4806,7 +4892,8 @@ function parseSupRows(rows){
   return body.map(r => ({
     name:cleanName(r[ni]),
     pin:pi >= 0 ? String(r[pi] ?? '').trim().replace(/\.0$/, '') : '',
-    shift:si >= 0 ? (byName[cleanName(r[si])] || '') : ''
+    shift:si >= 0 ? (byName[cleanName(r[si])] || '') : '',
+    phone:mi >= 0 ? String(r[mi] ?? '').trim() : ''
   })).filter(x => x.name);
 }
 $('#importSupFile').addEventListener('change', async e => {
@@ -4820,11 +4907,13 @@ $('#importSupFile').addEventListener('change', async e => {
   }catch(err){ say('err', 'تعذّرت قراءة الملف. استخدم ملف Excel أو CSV فيه عمود للاسم'); return; }
   const existing = new Set(state.supervisors.map(x => x.name));
   const seen = new Set();
-  const todo = [], skipped = [], badPin = [];
+  const todo = [], skipped = [], badPin = [], badPhone = [];
   rows.forEach(r => {
     if(existing.has(r.name) || seen.has(r.name)){ skipped.push(r.name); return; }
     seen.add(r.name);
     if(r.pin && !/^\d{6}$/.test(r.pin)){ badPin.push(r.name); r.pin = ''; }
+    const ph = normPhone(r.phone);
+    if(ph === null){ badPhone.push(r.name); r.phone = ''; } else r.phone = ph;
     todo.push(r);
   });
   if(!todo.length){ say('info', 'لا يوجد مشرفون جدد في الملف' + (skipped.length ? ' (' + skipped.length + ' موجودون مسبقًا)' : '')); return; }
@@ -4835,14 +4924,15 @@ $('#importSupFile').addEventListener('change', async e => {
   for(const r of todo){
     say('info', 'جارٍ الإضافة: ' + (done.length + 1) + ' من ' + todo.length + ' — لا تغلق الصفحة');
     const pin = r.pin || randomPin();
-    try{ await createSupervisor(ORG, r.name, pin, r.shift); done.push({ name:r.name, pin }); }
+    try{ const id = await createSupervisor(ORG, r.name, pin, r.shift, r.phone); if(r.phone) supPhones.set(id, r.phone); done.push({ name:r.name, pin, id, wa:true }); }
     catch(err){ console.error(err); stopErr = err; break; }
   }
   if(done.length) logEdit('sup', '', '', 'استورد ' + done.length + ' مشرف من ملف Excel');
   say(stopErr ? 'late' : 'ok', 'أُضيف ' + done.length + ' من ' + todo.length + ' مشرف.' +
     (stopErr ? ' توقف الاستيراد: ' + esc(accErrMsg(stopErr)) + '. أعد رفع الملف نفسه لاحقًا وسيُكمل الباقين.' : '') +
     (skipped.length ? '<br>تجاهلت أسماء موجودة مسبقًا: ' + skipped.slice(0, 20).map(esc).join('، ') + (skipped.length > 20 ? '…' : '') : '') +
-    (badPin.length ? '<br>رموز غير صالحة استُبدلت برموز جديدة: ' + badPin.slice(0, 20).map(esc).join('، ') : ''));
+    (badPin.length ? '<br>رموز غير صالحة استُبدلت برموز جديدة: ' + badPin.slice(0, 20).map(esc).join('، ') : '') +
+    (badPhone.length ? '<br>أرقام جوال غير صالحة لم تُحفظ: ' + badPhone.slice(0, 20).map(esc).join('، ') : ''));
   if(done.length) showPins(done, 'رموز المشرفين المستوردين');
 });
 

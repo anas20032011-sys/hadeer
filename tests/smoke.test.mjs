@@ -224,9 +224,19 @@ ok(await until(() => M.ev(`state.records[Object.keys(state.records).find(k => k.
 
 // 5) إضافة مشرف بحساب جديد
 M.ev("goTab('manage')");
-M.type('#newSupName', 'فهد'); M.type('#newSupPin', '246810'); M.click('#addSupBtn');
+M.type('#newSupName', 'فهد'); M.type('#newSupPin', '246810'); M.type('#newSupPhone', '055 123 4567'); M.click('#addSupBtn');
 ok(await until(() => !M.q('#pinModal').hidden && M.ev('pmRows.length') === 1 && M.ev('pmRows[0].pin') === '246810', 20000, 'add'), 'إضافة مشرف تُظهر رمزه مرة واحدة');
+{ const a = M.q('#pmTable a.wa-btn'); const href = a ? a.getAttribute('href') : '';
+  const txtW = decodeURIComponent(href.split('?text=')[1] || '');
+  ok(!M.q('#pmH3').hidden && href.startsWith('https://wa.me/966551234567?text='), 'نافذة الرمز فيها زر واتساب لرقم المشرف');
+  ok(txtW.includes('246810') && txtW.includes('فهد') && txtW.includes('?o=main') && txtW.includes('حاضر'), 'رسالة واتساب فيها الاسم والرمز ورابط التحضير');
+  ok(a.getAttribute('target') === '_blank', 'زر واتساب يفتح في نافذة جديدة'); }
 M.click('#pmDone');
+await env.withSecurityRulesDisabled(async c => {
+  const sidN = (await getDocs(collection(c.firestore(), 'orgs/main/sups'))).docs.find(d => d.data().name === 'فهد');
+  const ph = await getDoc(doc(c.firestore(), `orgs/main/supPhones/${sidN.id}`));
+  ok(ph.exists() && ph.data().p === '966551234567' && !('phone' in sidN.data()) && !('p' in sidN.data()), 'الرقم محفوظ في مكان خاص لا في قائمة المشرفين العامة');
+});
 await env.withSecurityRulesDisabled(async c => {
   const acc = await getDocs(collection(c.firestore(), 'supAccounts'));
   ok(acc.size === 4, 'المشرف الجديد أُضيف مع ربط حسابه');
@@ -404,6 +414,7 @@ const oldUid = M.ev(`state.supervisors.find(s => s.id === '${sid2}').uid`);
 M.click(`.edit-btn[data-id="${sid2}"]`);
 ok(await until(() => !M.q('#pinModal').hidden && M.ev('pmRows.length') === 1, 20000, 'reset'), 'إعادة التعيين تُظهر الرمز الجديد');
 const saadCode = M.ev('pmRows[0].pin');
+ok((M.q('#pmTable a.wa-btn') || {}).href === 'https://wa.me/?text=' + encodeURIComponent(M.ev(`supWaText('سعد', '${saadCode}')`)), 'بلا رقم: زر واتساب يفتح الرسالة ليختار المدير جهة الاتصال');
 M.click('#pmDone');
 await until(() => C.ev(`(state.supervisors.find(s => s.id === '${sid2}') || {}).uid`) !== oldUid, 10000, 'uid sync');
 await env.withSecurityRulesDisabled(async c => {
@@ -414,10 +425,43 @@ ok(r && r.includes('غير صحيح'), 'الرمز القديم توقف بعد 
 r = await checkin(C, 'سعد', saadCode);
 ok(r && r.includes('ما يفتح'), 'الرمز الجديد يعمل، والتسجيل مغلق قبل دوامه المسائي');
 
+// 11ب) رقم الجوال وإرسال رمز جديد عبر واتساب من قائمة المشرفين
+M.ev("renderManage()");
+M.ev('window.__prompt = "+966 50 111 2222"');
+M.click(`.phone-btn[data-id="${sid2}"]`);
+await sleep(2000);
+await env.withSecurityRulesDisabled(async c => {
+  const ph = await getDoc(doc(c.firestore(), `orgs/main/supPhones/${sid2}`));
+  ok(ph.exists() && ph.data().p === '966501112222', 'المدير يضيف رقم جوال للمشرف');
+});
+ok(await until(() => (M.q('#manageList').textContent || '').includes('+966501112222'), 8000, 'phone row'), 'الرقم يظهر تحت اسم المشرف للمدير');
+M.ev('window.__prompt = "abc"');
+M.click(`.phone-btn[data-id="${sid2}"]`);
+await sleep(1000);
+ok(M.ev(`supPhones.get('${sid2}')`) === '966501112222', 'الرقم غير الصالح لا يُحفظ');
+M.ev('window.__prompt = ""');
+const uidBeforeWa = M.ev(`state.supervisors.find(s => s.id === '${sid2}').uid`);
+M.click(`.wa-send[data-id="${sid2}"]`);
+ok(await until(() => !M.q('#pinModal').hidden && M.ev('pmRows.length') === 1, 20000, 'wa reset'), 'زر واتساب في القائمة يُنشئ رمزًا جديدًا ويُظهره');
+const waCode = M.ev('pmRows[0].pin');
+{ const href = M.q('#pmTable a.wa-btn').getAttribute('href');
+    ok(href.startsWith('https://wa.me/966501112222?text=') && decodeURIComponent(href).includes(waCode), 'الزر يفتح محادثة المشرف ومعها الرمز الجديد'); }
+M.click('#pmDone');
+await until(() => C.ev(`(state.supervisors.find(s => s.id === '${sid2}') || {}).uid`) !== uidBeforeWa, 10000, 'uid sync2');
+r = await checkin(C, 'سعد', saadCode);
+ok(r && r.includes('غير صحيح'), 'الرمز السابق توقف بعد الإرسال عبر واتساب');
+r = await checkin(C, 'سعد', waCode);
+ok(r && r.includes('ما يفتح'), 'الرمز المرسَل عبر واتساب يعمل');
+ok(C.ev(`supPhones.size`) === 0, 'صفحة التحضير العامة لا تحمّل أرقام الجوالات');
+const ns = M.ev(`JSON.stringify(['0512345678', '+966 51 234 5678', '00966512345678', '512345678', '+20 100 123 4567', '٠٥١٢٣٤٥٦٧٨', '', '12', 'abc'].map(normPhone))`);
+ok(ns === JSON.stringify(['966512345678', '966512345678', '966512345678', '966512345678', '201001234567', '966512345678', '', null, null]), 'تنسيق أرقام الجوال: السعودي المحلي والدولي والأرقام العربية');
+
 // 12) استيراد Excel: قراءة الأعمدة
 const parsed = M.ev(`JSON.stringify(parseSupRows([['الاسم', 'الرمز', 'الدوام'], ['نايف', '135792', 'مسائي'], ['', '', ''], ['ماجد', '', 'غير موجود']]))`);
 const pr = JSON.parse(parsed);
 ok(pr.length === 2 && pr[0].name === 'نايف' && pr[0].pin === '135792' && pr[0].shift === 'eve01' && pr[1].shift === '', 'قراءة ملف الاستيراد: الاسم والرمز والدوام');
+const pr3 = JSON.parse(M.ev(`JSON.stringify(parseSupRows([['الاسم', 'الرمز (اختياري)', 'الدوام (اختياري)', 'جوال واتساب (اختياري)'], ['نايف', '', '', '0512345678']]))`));
+ok(pr3.length === 1 && pr3[0].phone === '0512345678' && pr3[0].pin === '', 'قالب الاستيراد يقرأ عمود الجوال');
 const pr2 = JSON.parse(M.ev(`JSON.stringify(parseSupRows([['نايف'], ['ماجد']]))`));
 ok(pr2.length === 2, 'ملف بلا عناوين يُقرأ عموده الأول أسماءً');
 
@@ -436,6 +480,7 @@ await env.withSecurityRulesDisabled(async c => {
   const sp = await getDoc(doc(c.firestore(), `orgs/main/sups/${sidF}`));
   const acc = await getDoc(doc(c.firestore(), `supAccounts/${uidF}`));
   ok(!sp.exists() && !acc.exists(), 'حذف المشرف حذف اسمه وربط حسابه');
+  ok(!(await getDoc(doc(c.firestore(), `orgs/main/supPhones/${sidF}`))).exists(), 'حذف المشرف حذف رقم جواله');
 });
 ok(await until(() => C.ev("state.supervisors.length") === 3 && ![...C.q('#checkinSup').options].some(o => o.textContent === 'فهد'), 10000, 'delsync'), 'المشرف المحذوف اختفى من قائمة التحضير');
 await env.withSecurityRulesDisabled(async c => {
