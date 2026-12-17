@@ -99,7 +99,7 @@ A.type('#loginEmail', 'owner@x.com'); A.type('#loginPass', 'password123'); A.cli
 ok(await until(() => A.ev('isOwner'), 15000, 'owner'), 'مدير النظام القديم أصبح مالك المنصة');
 await until(() => A.q('#migrateCard').style.display === '', 8000, 'migcard');
 ok(A.q('#migrateCard').style.display === '', 'بطاقة الترحيل ظاهرة');
-A.type('#migSlug', 'main'); A.type('#migName', 'جمعية التجربة'); A.click('#migBtn');
+A.type('#migSlug', 'main'); A.type('#migName', 'جمعية التجربة'); A.type('#migAdmin', 'boss@x.com'); A.click('#migBtn');
 const migTxt = await until(() => { const t = A.q('#migResult').textContent; return t.includes('تم الترحيل') || t.includes('تعذّر') ? t : null; }, 60000, 'mig');
 console.log('   ', migTxt);
 ok(migTxt && migTxt.includes('تم الترحيل'), 'الترحيل تم');
@@ -127,9 +127,43 @@ await env.withSecurityRulesDisabled(async c => {
   const pub = await getDoc(doc(db, 'meta/public'));
   ok(pub.data().defaultOrg === 'main', 'الجهة الافتراضية main');
 });
-await until(() => A.ev('state.supervisors.length') === 3, 10000, 'sups');
-ok(A.ev('state.supervisors.length') === 3, 'لوحة الإدارة حمّلت المشرفين');
-ok(A.ev("Object.keys(state.records).length") >= 3, 'لوحة الإدارة حمّلت السجلات');
+// سرية الجهات: المالك يرى إدارة المنصة فقط
+await env.withSecurityRulesDisabled(async c => {
+  const o = await getDoc(doc(c.firestore(), 'orgs/main'));
+  ok(!('migrateUntil' in o.data()), 'نافذة الترحيل أُغلقت بعد الانتهاء');
+  const m = (await getDocs(collection(c.firestore(), 'orgs/main/members'))).docs.map(d => d.data());
+  ok(m.length === 1 && m[0].email === 'boss@x.com' && m[0].role === 'admin', 'مدير الجهة بعد الترحيل هو البريد المكتوب، وليس المالك');
+});
+await sleep(1500);
+ok(A.ev('ORG') === null && A.ev('state.supervisors.length') === 0 && A.ev('Object.keys(state.records).length') === 0, 'المالك لا يحمّل بيانات أي جهة');
+ok(A.q('#platform').classList.contains('active'), 'المالك في صفحة المنصة');
+const vis = sel => [...A.document.querySelectorAll(sel)].filter(b => b.style.display !== 'none' && !(b.closest('.sb-group') && b.closest('.sb-group').style.display === 'none')).map(b => b.dataset.tab);
+ok(JSON.stringify(vis('.sidebar .nav-item[data-tab]:not(#loginTabBtn)')) === '["platform"]', 'قائمة المالك: المنصة فقط');
+A.click('.sidebar [data-tab="dashboard"]');
+ok(A.q('#platform').classList.contains('active'), 'المالك لا يفتح لوحة الجهة');
+ok(await until(() => A.q('#orgList').textContent.includes('boss@x.com'), 10000, 'admins'), 'المنصة تعرض بريد مدير الجهة');
+ok(!A.q('#orgList [data-oenter]'), 'لا يوجد زر دخول إلى بيانات الجهة');
+const denied = await A.ev("Promise.all(['recs','reqs','log','staffNotifs','days'].map(c => db.collection('orgs').doc('main').collection(c).get().then(() => 'ok', e => e.code)))");
+ok(denied.every(x => x === 'permission-denied'), 'القواعد تمنع المالك من قراءة بيانات الجهة مباشرة');
+const oob = async (email) => {
+  const r = await (await fetch(`http://127.0.0.1:9099/emulator/v1/projects/${PROJECT}/oobCodes`)).json();
+  return (r.oobCodes || []).filter(x => x.email === email && x.requestType === 'PASSWORD_RESET').map(x => x.oobCode);
+};
+const setPass = async (email, pw) => {
+  const codes = await until(async () => { const c = await oob(email); return c.length ? c : null; }, 10000, 'oob ' + email);
+  const res = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:resetPassword?key=fake', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ oobCode: codes[codes.length - 1], newPassword: pw }) });
+  return res.ok;
+};
+ok(await setPass('boss@x.com', 'bosspass123'), 'وصل مدير الجهة رابط تعيين كلمة المرور، وعيّنها بنفسه');
+// مدير الجهة يدخل ويدير بياناتها
+const M = page(BASE);
+await sleep(1500);
+M.type('#loginEmail', 'boss@x.com'); M.type('#loginPass', 'bosspass123'); M.click('#loginBtn');
+ok(await until(() => M.ev('currentRole') === 'admin' && M.ev('ORG') === 'main', 15000, 'boss'), 'مدير الجهة دخل جهته');
+await until(() => M.ev('state.supervisors.length') === 3, 10000, 'sups');
+ok(M.ev('state.supervisors.length') === 3, 'لوحة الإدارة حمّلت المشرفين');
+ok(M.ev("Object.keys(state.records).length") >= 3, 'لوحة الإدارة حمّلت السجلات');
+ok(M.q('.owner-only').style.display === 'none', 'مدير الجهة لا يرى صفحة المنصة');
 const idOf = (W, n) => W.ev(`(state.supervisors.find(s => s.name.startsWith('${n}')) || {}).id`);
 const pick = (W, sel, n) => { W.q(sel).value = idOf(W, n); };
 
@@ -178,21 +212,21 @@ console.log('   ', rr);
 ok(rr && rr.includes('تم إرسال طلبك'), 'إرسال طلب استئذان');
 
 // 4) الإدارة توافق
-const pend = await until(() => A.ev("requests.filter(r => r.status === 'pending').length") === 2, 15000, 'reqs');
+const pend = await until(() => M.ev("requests.filter(r => r.status === 'pending').length") === 2, 15000, 'reqs');
 ok(pend, 'الطلب الجديد ظاهر عند الإدارة');
-const rid = A.ev("requests.find(r => r.type === 'permission').id");
-A.ev('goTab("requests")');
+const rid = M.ev("requests.find(r => r.type === 'permission').id");
+M.ev('goTab("requests")');
 await sleep(300);
-A.click(`[data-approve="${rid}"]`);
-ok(await until(() => A.ev(`(requests.find(r => r.id === '${rid}') || {}).status`) === 'approved', 15000), 'الموافقة على الطلب');
+M.click(`[data-approve="${rid}"]`);
+ok(await until(() => M.ev(`(requests.find(r => r.id === '${rid}') || {}).status`) === 'approved', 15000), 'الموافقة على الطلب');
 ok(await until(() => B.q('#meReqList').textContent.includes('تمت الموافقة'), 15000, 'mirror'), 'المشرف يرى الموافقة');
-ok(await until(() => A.ev(`state.records[Object.keys(state.records).find(k => k.endsWith('${today}:perm'))]`) === '13:00', 10000), 'الاستئذان أُضيف للسجل');
+ok(await until(() => M.ev(`state.records[Object.keys(state.records).find(k => k.endsWith('${today}:perm'))]`) === '13:00', 10000), 'الاستئذان أُضيف للسجل');
 
 // 5) إضافة مشرف بحساب جديد
-A.ev("goTab('manage')");
-A.type('#newSupName', 'فهد'); A.type('#newSupPin', '246810'); A.click('#addSupBtn');
-ok(await until(() => !A.q('#pinModal').hidden && A.ev('pmRows.length') === 1 && A.ev('pmRows[0].pin') === '246810', 20000, 'add'), 'إضافة مشرف تُظهر رمزه مرة واحدة');
-A.click('#pmDone');
+M.ev("goTab('manage')");
+M.type('#newSupName', 'فهد'); M.type('#newSupPin', '246810'); M.click('#addSupBtn');
+ok(await until(() => !M.q('#pinModal').hidden && M.ev('pmRows.length') === 1 && M.ev('pmRows[0].pin') === '246810', 20000, 'add'), 'إضافة مشرف تُظهر رمزه مرة واحدة');
+M.click('#pmDone');
 await env.withSecurityRulesDisabled(async c => {
   const acc = await getDocs(collection(c.firestore(), 'supAccounts'));
   ok(acc.size === 4, 'المشرف الجديد أُضيف مع ربط حسابه');
@@ -201,7 +235,7 @@ const C = page(BASE + '?o=main');
 await until(() => C.ev("orgStatus()") === 'ok' && C.ev('state.supervisors.length') === 4, 15000);
 const r3 = await checkin(C, 'فهد', '246810');
 ok(r3 && r3.includes('تم تسجيل حضور فهد'), 'المشرف الجديد يحضّر برمزه');
-ok(await until(() => A.ev("state.supervisors.filter(s => state.records[s.id + ':' + fmtDate(new Date())]).length") >= 3, 10000), 'لوحة الإدارة ترى التحضير لحظيًا');
+ok(await until(() => M.ev("state.supervisors.filter(s => state.records[s.id + ':' + fmtDate(new Date())]).length") >= 3, 10000), 'لوحة الإدارة ترى التحضير لحظيًا');
 
 // 6) الإشعارات
 await env.withSecurityRulesDisabled(async c => {
@@ -222,7 +256,7 @@ ok(D.ev('state.supervisors.length') === 4, 'مشرف المتابعة يرى ا�
 
 // 8) إنشاء جهة ثانية
 A.ev('goTab("platform")');
-A.type('#orgSlug', 'halaqa'); A.type('#orgName', 'حلقة ثانية'); A.type('#orgAdminEmail', 'h@x.com'); A.type('#orgAdminPass', 'password123'); A.type('#orgDays', '30');
+A.type('#orgSlug', 'halaqa'); A.type('#orgName', 'حلقة ثانية'); A.type('#orgAdminEmail', 'h@x.com'); A.type('#orgDays', '30');
 A.click('#orgCreateBtn');
 await sleep(4000);
 await env.withSecurityRulesDisabled(async c => {
@@ -231,44 +265,59 @@ await env.withSecurityRulesDisabled(async c => {
   const m = await getDocs(collection(c.firestore(), 'orgs/halaqa/members'));
   ok(m.size === 1, 'حساب مدير الجهة الجديدة');
 });
+ok(await setPass('h@x.com', 'hpass12345'), 'مدير الجهة الجديدة عيّن كلمة مروره من الرابط');
 const E = page(BASE);
 await sleep(1500);
-E.type('#loginEmail', 'h@x.com'); E.type('#loginPass', 'password123'); E.click('#loginBtn');
+E.type('#loginEmail', 'h@x.com'); E.type('#loginPass', 'hpass12345'); E.click('#loginBtn');
 ok(await until(() => E.ev('currentRole') === 'admin' && E.ev('ORG') === 'halaqa', 15000, 'h'), 'مدير الجهة الثانية يدخل جهته');
 await sleep(2000);
 ok(E.ev('state.supervisors.length') === 0 && !E.ev('isOwner'), 'لا يرى مشرفي الجهة الأولى');
+// استرجاع الدخول: المالك يضيف مديرًا ويرسل رابط كلمة المرور، بلا وصول للبيانات
+await until(() => A.q('[data-oadmin="halaqa"]'), 10000, 'oadmin');
+A.ev('window.__prompt = "second@x.com"');
+A.click('[data-oadmin="halaqa"]');
+ok(await until(() => A.q('#orgList').textContent.includes('second@x.com'), 15000, 'second'), 'المالك أضاف مديرًا ثانيًا للجهة');
+const before = (await oob('h@x.com')).length;
+A.click('[data-oreset="h@x.com"]');
+ok(await until(async () => (await oob('h@x.com')).length > before, 10000, 'reset'), 'المالك أرسل رابط تعيين كلمة المرور لمدير الجهة');
+await env.withSecurityRulesDisabled(async c => {
+  const log = (await getDocs(collection(c.firestore(), 'orgs/halaqa/log'))).docs.map(x => x.data());
+  ok(log.some(l => l.kind === 'owner' && l.text.includes('second@x.com')), 'إضافة المالك للمدير ظاهرة في سجل تعديلات الجهة');
+  const pw = (await getDocs(collection(c.firestore(), 'orgs/halaqa/members'))).docs.map(d => JSON.stringify(d.data())).join();
+  ok(!/pass/i.test(pw), 'لا تُخزَّن كلمة مرور');
+});
 
 // 9) تعديل الحالة يدويًا من الإدارة (حفظ الفرق فقط) مع سجل التعديلات
-const sid2 = idOf(A, 'سعد');
-A.ev(`state.records['${sid2}:${today}'] = 'excused'; saveState();`);
+const sid2 = idOf(M, 'سعد');
+M.ev(`state.records['${sid2}:${today}'] = 'excused'; saveState();`);
 await sleep(2500);
 await env.withSecurityRulesDisabled(async c => {
   const d = await getDoc(doc(c.firestore(), `orgs/main/recs/${today}_${sid2}`));
   ok(d.exists() && d.data().st === 'excused', 'تعديل يدوي يُحفظ في وثيقة اليوم وحدها');
 });
-A.ev(`delete state.records['${sid2}:${today}']; saveState();`);
+M.ev(`delete state.records['${sid2}:${today}']; saveState();`);
 await sleep(2500);
 await env.withSecurityRulesDisabled(async c => {
   const d = await getDoc(doc(c.firestore(), `orgs/main/recs/${today}_${sid2}`));
   ok(!d.exists(), 'مسح الحالة يحذف الوثيقة');
   const log = (await getDocs(collection(c.firestore(), 'orgs/main/log'))).docs.map(x => x.data());
-  ok(log.some(l => l.kind === 'rec' && l.text.includes('سعد') && l.text.includes('إجازة') && l.by === 'owner@x.com'), 'سجل التعديلات حفظ تعديل الحالة ومن قام به');
+  ok(log.some(l => l.kind === 'rec' && l.text.includes('سعد') && l.text.includes('إجازة') && l.by === 'boss@x.com'), 'سجل التعديلات حفظ تعديل الحالة ومن قام به');
   ok(log.some(l => l.kind === 'req' && l.text.includes('وافق')), 'سجل التعديلات حفظ الموافقة على الطلب');
   ok(log.some(l => l.kind === 'sup' && l.text.includes('فهد')), 'سجل التعديلات حفظ إضافة المشرف');
 });
-A.ev('goTab("log")');
-ok(await until(() => A.q('#logList').textContent.includes('سعد'), 10000, 'logview'), 'صفحة سجل التعديلات تعرض التعديلات');
+M.ev('goTab("log")');
+ok(await until(() => M.q('#logList').textContent.includes('سعد'), 10000, 'logview'), 'صفحة سجل التعديلات تعرض التعديلات');
 
 // 10) الدوامات: دوام مسائي لسعد يمنعه من التسجيل الآن، ويحفظ في وثيقته
-A.ev("goTab('manage')");
+M.ev("goTab('manage')");
 const evStart = hhmm(nm + 120), evEnd = hhmm(Math.min(nm + 300, 1439));
-A.ev(`shiftDraft = { eve01: { name:'مسائي', startTime:'${evStart}', endTime:'${evEnd}' } }; renderShifts();`);
-A.click('#saveSettingsBtn');
+M.ev(`shiftDraft = { eve01: { name:'مسائي', startTime:'${evStart}', endTime:'${evEnd}' } }; renderShifts();`);
+M.click('#saveSettingsBtn');
 await sleep(2500);
-A.ev('renderManage()');
-const shSel = A.q(`[data-supshift="${sid2}"]`);
+M.ev('renderManage()');
+const shSel = M.q(`[data-supshift="${sid2}"]`);
 ok(!!shSel, 'قائمة الدوام تظهر بجانب كل مشرف');
-shSel.value = 'eve01'; shSel.dispatchEvent(new A.Event('change', { bubbles: true }));
+shSel.value = 'eve01'; shSel.dispatchEvent(new M.Event('change', { bubbles: true }));
 await sleep(2500);
 await env.withSecurityRulesDisabled(async c => {
   const o = await getDoc(doc(c.firestore(), 'orgs/main'));
@@ -279,12 +328,12 @@ await env.withSecurityRulesDisabled(async c => {
 await until(() => C.ev(`(state.supervisors.find(s => s.id === '${sid2}') || {}).shift`) === 'eve01', 10000, 'shift sync');
 
 // 11) إعادة تعيين رمز سعد
-A.ev('window.__prompt = ""');
-const oldUid = A.ev(`state.supervisors.find(s => s.id === '${sid2}').uid`);
-A.click(`.edit-btn[data-id="${sid2}"]`);
-ok(await until(() => !A.q('#pinModal').hidden && A.ev('pmRows.length') === 1, 20000, 'reset'), 'إعادة التعيين تُظهر الرمز الجديد');
-const saadCode = A.ev('pmRows[0].pin');
-A.click('#pmDone');
+M.ev('window.__prompt = ""');
+const oldUid = M.ev(`state.supervisors.find(s => s.id === '${sid2}').uid`);
+M.click(`.edit-btn[data-id="${sid2}"]`);
+ok(await until(() => !M.q('#pinModal').hidden && M.ev('pmRows.length') === 1, 20000, 'reset'), 'إعادة التعيين تُظهر الرمز الجديد');
+const saadCode = M.ev('pmRows[0].pin');
+M.click('#pmDone');
 await until(() => C.ev(`(state.supervisors.find(s => s.id === '${sid2}') || {}).uid`) !== oldUid, 10000, 'uid sync');
 await env.withSecurityRulesDisabled(async c => {
   ok(!(await getDoc(doc(c.firestore(), `supAccounts/${oldUid}`))).exists(), 'ربط الحساب القديم حُذف');
@@ -295,22 +344,22 @@ r = await checkin(C, 'سعد', saadCode);
 ok(r && r.includes('ما يفتح'), 'الرمز الجديد يعمل، والتسجيل مغلق قبل دوامه المسائي');
 
 // 12) استيراد Excel: قراءة الأعمدة
-const parsed = A.ev(`JSON.stringify(parseSupRows([['الاسم', 'الرمز', 'الدوام'], ['نايف', '135792', 'مسائي'], ['', '', ''], ['ماجد', '', 'غير موجود']]))`);
+const parsed = M.ev(`JSON.stringify(parseSupRows([['الاسم', 'الرمز', 'الدوام'], ['نايف', '135792', 'مسائي'], ['', '', ''], ['ماجد', '', 'غير موجود']]))`);
 const pr = JSON.parse(parsed);
 ok(pr.length === 2 && pr[0].name === 'نايف' && pr[0].pin === '135792' && pr[0].shift === 'eve01' && pr[1].shift === '', 'قراءة ملف الاستيراد: الاسم والرمز والدوام');
-const pr2 = JSON.parse(A.ev(`JSON.stringify(parseSupRows([['نايف'], ['ماجد']]))`));
+const pr2 = JSON.parse(M.ev(`JSON.stringify(parseSupRows([['نايف'], ['ماجد']]))`));
 ok(pr2.length === 2, 'ملف بلا عناوين يُقرأ عموده الأول أسماءً');
 
 // 13) ملخص المشاركة
-const txt = A.ev(`periodSummaryText({ rawName:'الترم', startStr:'${today}', endStr:'${today}', perSup:[{ name:'خالد', totals:{ present:1, absent:2, late:1, excused:0, earlyLeave:0, excusedAbsent:0 } }, { name:'فهد', totals:{ present:3, absent:0, late:0, excused:0, earlyLeave:0, excusedAbsent:0 } }] })`);
+const txt = M.ev(`periodSummaryText({ rawName:'الترم', startStr:'${today}', endStr:'${today}', perSup:[{ name:'خالد', totals:{ present:1, absent:2, late:1, excused:0, earlyLeave:0, excusedAbsent:0 } }, { name:'فهد', totals:{ present:3, absent:0, late:0, excused:0, earlyLeave:0, excusedAbsent:0 } }] })`);
 ok(txt.includes('خالد: 2 غياب، 1 تأخير') && !txt.includes('فهد:') && txt.includes('الترم'), 'ملخص واتساب يذكر الغياب والتأخير فقط');
 
 // 14) حذف مشرف يحذف ربط حسابه
-const sidF = idOf(A, 'فهد');
-const uidF = A.ev(`state.supervisors.find(s => s.id === '${sidF}').uid`);
-const loginF = A.ev(`state.supervisors.find(s => s.id === '${sidF}').login`);
-A.ev("renderManage()");
-A.click(`.del-btn[data-id="${sidF}"]`);
+const sidF = idOf(M, 'فهد');
+const uidF = M.ev(`state.supervisors.find(s => s.id === '${sidF}').uid`);
+const loginF = M.ev(`state.supervisors.find(s => s.id === '${sidF}').login`);
+M.ev("renderManage()");
+M.click(`.del-btn[data-id="${sidF}"]`);
 await sleep(3000);
 await env.withSecurityRulesDisabled(async c => {
   const sp = await getDoc(doc(c.firestore(), `orgs/main/sups/${sidF}`));

@@ -924,10 +924,11 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
     </div>
     <div class="card" id="migrateCard" style="display:none;">
       <div class="block-title" style="font-size:14px; font-weight:800; margin-bottom:8px;">ترحيل بيانات النظام القديم</div>
-      <div class="note" style="margin-top:0;">تُنقل المشرفون والسجلات والطلبات والإعدادات من النظام القديم إلى أول جهة، وتبقى النسخة القديمة كما هي للرجوع إليها. تُعطى حسابات الإدارة القديمة دعوات تُفعَّل عند دخولها.</div>
+      <div class="note" style="margin-top:0;">تُنقل المشرفون والسجلات والطلبات والإعدادات من النظام القديم إلى أول جهة، وتبقى النسخة القديمة كما هي للرجوع إليها. تُعطى حسابات الإدارة القديمة دعوات تُفعَّل عند دخولها. بعد الترحيل لا يرى مالك المنصة بيانات الجهة، ويديرها مديرها بالبريد الذي تكتبه هنا، ويصله رابط لتعيين كلمة مروره.</div>
       <div class="add-row">
         <input type="text" id="migSlug" placeholder="معرّف الجهة بالإنجليزية (مثال: main)" style="direction:ltr; text-align:left; max-width:240px;">
         <input type="text" id="migName" placeholder="اسم الجهة (مثال: جمعية تحفيظ ...)">
+        <input type="email" id="migAdmin" placeholder="بريد مدير الجهة (غير بريدك)" style="direction:ltr; text-align:left;">
         <button id="migBtn">بدء الترحيل</button>
       </div>
       <div id="migResult"></div>
@@ -940,11 +941,10 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
       </div>
       <div class="add-row">
         <input type="email" id="orgAdminEmail" placeholder="بريد مدير الجهة" style="direction:ltr; text-align:left;">
-        <input type="text" id="orgAdminPass" placeholder="كلمة مرور مؤقتة (٨ أحرف فأكثر)" style="direction:ltr; text-align:left; max-width:240px;">
         <input type="text" id="orgDays" placeholder="مدة الاشتراك بالأيام (فارغ = مفتوح)" inputmode="numeric" style="max-width:240px;">
         <button id="orgCreateBtn">إنشاء الجهة</button>
       </div>
-      <div class="note">لكل جهة رابط تحضير خاص بها، ولا ترى أي جهة بيانات غيرها. عند انتهاء الاشتراك يتوقف التحضير، ويبقى للإدارة الاطلاع والتصدير.</div>
+      <div class="note">يصل مدير الجهة رابط على بريده ليعيّن كلمة مروره بنفسه، فلا يعرفها أحد غيره (قد يصل إلى مجلد الرسائل غير المرغوبة). لكل جهة رابط تحضير خاص بها، ولا ترى أي جهة بيانات غيرها، ولا يرى مالك المنصة بيانات الجهات. عند انتهاء الاشتراك يتوقف التحضير، ويبقى للإدارة الاطلاع والتصدير.</div>
     </div>
     <div class="card">
       <div class="block-title" style="font-size:14px; font-weight:800; margin-bottom:8px;">الجهات</div>
@@ -5410,6 +5410,11 @@ async function renderPlatform(){
     defaultOrg = pub && pub.exists ? (pub.data().defaultOrg || null) : defaultOrg;
     $('#migrateCard').style.display = (legacy && legacy.exists && !mig.exists) ? '' : 'none';
     platformOrgs = orgs.docs.map(d => Object.assign({ id:d.id }, d.data())).sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+    // مديرو كل جهة (البريد فقط) لاسترجاع الدخول، بلا أي وصول لبياناتها
+    const admins = {};
+    await Promise.all(platformOrgs.map(o => db.collection('orgs').doc(o.id).collection('members').where('role', '==', 'admin').get()
+      .then(x => { admins[o.id] = x.docs.map(d => d.data().email || '').filter(Boolean).sort(); })
+      .catch(() => { admins[o.id] = null; })));
     const base = location.origin + location.pathname;
     list.innerHTML = platformOrgs.length ? platformOrgs.map(o => {
       const exp = o.expiresAt && o.expiresAt.toDate ? o.expiresAt.toDate() : null;
@@ -5417,11 +5422,14 @@ async function renderPlatform(){
       const expTxt = exp ? 'ينتهي ' + exp.toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { day:'numeric', month:'long', year:'numeric' }) : 'اشتراك مفتوح';
       return `<div class="manage-row">
         <div class="sup-name"><span class="avatar">${esc(initials(cleanName(o.name) || o.id))}</span>
-          <div><div>${esc(cleanName(o.name) || o.id)} ${o.id === ORG ? '<span class="pin-tag">الحالية</span>' : ''} ${o.id === defaultOrg ? '<span class="pin-tag">الافتراضية</span>' : ''}</div>
+          <div><div>${esc(cleanName(o.name) || o.id)} ${o.id === defaultOrg ? '<span class="pin-tag">الافتراضية</span>' : ''}</div>
           <div class="req-meta" style="direction:ltr; text-align:right;">${esc(base + '?o=' + o.id)}</div>
-          <div class="req-meta">${live ? 'مفعّلة' : 'متوقفة'} · ${expTxt}</div></div></div>
+          <div class="req-meta">${live ? 'مفعّلة' : 'متوقفة'} · ${expTxt}</div>
+          <div class="req-meta org-admins">${admins[o.id] === null ? 'تعذّر تحميل المديرين'
+            : (admins[o.id].length ? 'مدير الجهة: ' + admins[o.id].map(m => `<span style="direction:ltr; unicode-bidi:plaintext;">${esc(m)}</span> <button class="link-btn" data-oreset="${esc(m)}" title="إرسال رابط تعيين كلمة المرور إلى بريده">إرسال رابط كلمة المرور</button>`).join(' · ')
+            : 'لا يوجد مدير بعد')}</div></div></div>
         <div class="row-actions">
-          <button class="primary-btn" data-oenter="${esc(o.id)}">دخول</button>
+          <button class="primary-btn" data-oadmin="${esc(o.id)}">إضافة مدير</button>
           <button class="icon-btn edit-btn" style="width:auto; padding:8px 12px;" data-oextend="${esc(o.id)}">تمديد</button>
           <button class="icon-btn edit-btn" style="width:auto; padding:8px 12px;" data-otoggle="${esc(o.id)}">${o.active === true ? 'إيقاف' : 'تفعيل'}</button>
           <button class="icon-btn edit-btn" style="width:auto; padding:8px 12px;" data-odefault="${esc(o.id)}" title="الجهة التي يفتحها الرابط بدون ?o=">افتراضية</button>
@@ -5445,21 +5453,19 @@ $('#orgCreateBtn').addEventListener('click', async () => {
   const slug = $('#orgSlug').value.trim().toLowerCase();
   const name = $('#orgName').value.trim();
   const email = $('#orgAdminEmail').value.trim().toLowerCase();
-  const pass = $('#orgAdminPass').value;
   const days = $('#orgDays').value.trim();
   if(!SLUG_RE.test(slug)){ showToast('المعرّف من ٣ إلى ٣٠ حرفًا: حروف إنجليزية صغيرة وأرقام و -'); return; }
   if(!cleanName(name)){ showToast('اكتب اسم الجهة'); return; }
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ showToast('أدخل بريد مدير الجهة'); return; }
-  if(pass.length < 8){ showToast('كلمة المرور ٨ أحرف على الأقل'); return; }
   if(days && !(Number(days) > 0)){ showToast('مدة الاشتراك رقم بالأيام'); return; }
   const btn = $('#orgCreateBtn'); btn.disabled = true;
   try{
     const ref = db.collection('orgs').doc(slug);
     if((await ref.get()).exists){ showToast('هذا المعرّف مستخدم، اختر غيره'); return; }
     await ref.set(orgDoc(name, days));
-    const r = await createStaffAccount(slug, email, pass, 'admin');
-    ['#orgSlug','#orgName','#orgAdminEmail','#orgAdminPass','#orgDays'].forEach(x => $(x).value = '');
-    showToast(r === 'created' ? 'تم إنشاء الجهة وحساب مديرها' : 'تم إنشاء الجهة، والبريد مسجّل مسبقًا فتُفعَّل صلاحيته عند دخوله');
+    const r = await ownerAddAdmin(slug, email);
+    ['#orgSlug','#orgName','#orgAdminEmail','#orgDays'].forEach(x => $(x).value = '');
+    showToast(r === 'created' ? 'تم إنشاء الجهة، وأُرسل لمديرها رابط تعيين كلمة المرور' : 'تم إنشاء الجهة، والبريد مسجّل مسبقًا فتُفعَّل صلاحيته عند دخوله');
     renderPlatform();
   }catch(e){
     console.error(e);
@@ -5469,16 +5475,24 @@ $('#orgCreateBtn').addEventListener('click', async () => {
 
 $('#orgList').addEventListener('click', async e => {
   if(!isOwner) return;
-  const b = e.target.closest('[data-oenter],[data-oextend],[data-otoggle],[data-odefault],[data-ocopy]');
+  const b = e.target.closest('[data-oadmin],[data-oreset],[data-oextend],[data-otoggle],[data-odefault],[data-ocopy]');
   if(!b) return;
-  const id = b.dataset.oenter || b.dataset.oextend || b.dataset.otoggle || b.dataset.odefault || b.dataset.ocopy;
+  if(b.dataset.oreset){
+    try{ await sendAdminReset(b.dataset.oreset); showToast('أُرسل رابط تعيين كلمة المرور إلى ' + b.dataset.oreset); }
+    catch(err){ console.error(err); showToast('تعذّر إرسال الرابط'); }
+    return;
+  }
+  const id = b.dataset.oadmin || b.dataset.oextend || b.dataset.otoggle || b.dataset.odefault || b.dataset.ocopy;
   const ref = db.collection('orgs').doc(id);
   try{
-    if(b.dataset.oenter){
-      try{ localStorage.setItem('hadeer-owner-org', id); }catch(err){}
-      attachOrg(id, 'staff');
-      goTab('dashboard');
-      showToast('تعمل الآن على: ' + (cleanName((platformOrgs.find(o => o.id === id) || {}).name) || id));
+    if(b.dataset.oadmin){
+      const em = (prompt('بريد مدير الجهة الجديد (يصله رابط ليعيّن كلمة مروره بنفسه):', '') || '').trim().toLowerCase();
+      if(!em) return;
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ showToast('أدخل بريدًا إلكترونيًا صحيحًا'); return; }
+      if(em === (auth.currentUser.email || '').toLowerCase()){ showToast('استخدم بريدًا غير بريد مالك المنصة'); return; }
+      const r = await ownerAddAdmin(id, em);
+      showToast(r === 'created' ? 'تمت إضافة المدير، وأُرسل له رابط تعيين كلمة المرور' : 'البريد مسجّل مسبقًا: تُفعَّل صلاحيته عند دخوله بكلمة مروره الحالية');
+      renderPlatform();
       return;
     }
     if(b.dataset.ocopy){
@@ -5506,16 +5520,40 @@ $('#orgList').addEventListener('click', async e => {
   }catch(err){ console.error(err); showToast('تعذّر تنفيذ العملية'); }
 });
 
+// رابط تعيين كلمة المرور يصل إلى بريد المدير، فلا يعرف مالك المنصة كلمة مروره
+async function sendAdminReset(email){
+  auth.languageCode = 'ar';
+  await auth.sendPasswordResetEmail(email);
+}
+function randomPass(){
+  const a = new Uint8Array(24); crypto.getRandomValues(a);
+  return Array.from(a, x => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 56]).join('') + '#9a';
+}
+// مالك المنصة يضيف مدير جهة: حساب بكلمة مرور عشوائية لا تُحفظ ولا تُعرض، ثم رابط تعيين كلمة المرور إلى بريده.
+// يُكتب ذلك في سجل تعديلات الجهة لتراه إدارتها.
+async function ownerAddAdmin(org, email){
+  const r = await createStaffAccount(org, email, randomPass(), 'admin');
+  if(r === 'created'){ try{ await sendAdminReset(email); }catch(e){ console.error(e); } }
+  try{
+    await db.collection('orgs').doc(org).collection('log').doc().set({ ts:firebase.firestore.FieldValue.serverTimestamp(), by:(auth.currentUser.email || ''),
+      kind:'owner', text:cleanText('مالك المنصة أضاف مدير الجهة: ' + email, 300) });
+  }catch(e){ console.error(e); }
+  return r;
+}
+
 // ترحيل النظام القديم (وثيقة hadeer/appData) إلى أول جهة. لا يحذف شيئًا من القديم.
 $('#migBtn').addEventListener('click', async () => {
   if(!isOwner) return;
   const slug = $('#migSlug').value.trim().toLowerCase();
   const name = $('#migName').value.trim();
+  const adminEmail = $('#migAdmin').value.trim().toLowerCase();
   const out = $('#migResult');
   const say = (cls, m) => { out.innerHTML = '<div class="checkin-result ' + cls + '">' + m + '</div>'; };
   if(!SLUG_RE.test(slug)){ say('err', 'المعرّف من ٣ إلى ٣٠ حرفًا: حروف إنجليزية صغيرة وأرقام و -'); return; }
   if(!cleanName(name)){ say('err', 'اكتب اسم الجهة'); return; }
-  if(!confirm('نقل بيانات النظام القديم إلى الجهة «' + cleanName(name) + '»؟')) return;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(adminEmail)){ say('err', 'اكتب بريد مدير الجهة'); return; }
+  if(adminEmail === (auth.currentUser.email || '').toLowerCase()){ say('err', 'اكتب بريدًا غير بريد مالك المنصة، فمالك المنصة لا يرى بيانات الجهات'); return; }
+  if(!confirm('نقل بيانات النظام القديم إلى الجهة «' + cleanName(name) + '» وتسليم إدارتها إلى ' + adminEmail + '؟')) return;
   const btn = $('#migBtn'); btn.disabled = true;
   say('info', 'جارٍ الترحيل... لا تغلق الصفحة');
   try{
@@ -5583,22 +5621,25 @@ $('#migBtn').addEventListener('click', async () => {
       const roles = await db.collection('roles').get();
       roles.docs.forEach(d => {
         const role = d.data().role;
-        if(d.id === '_init' || d.id === by || !['admin','monitor'].includes(role)) return;
+        if(d.id === '_init' || d.id === by || d.id === adminEmail || !['admin','monitor'].includes(role)) return;
         ops.push(['set', db.collection('invites').doc(d.id), { org:slug, role, by }]);
         nInv++;
       });
     }catch(err){ console.error(err); }
 
-    await ref.set(orgDoc(name, '', od.settings || DEFAULT_SETTINGS()));
+    // نافذة ترحيل مؤقتة (٣ ساعات) يكتب فيها المالك بيانات الجهة، ثم تُغلق عند الانتهاء
+    await ref.set(Object.assign(orgDoc(name, '', od.settings || DEFAULT_SETTINGS()), { migrateUntil:firebase.firestore.Timestamp.fromDate(new Date(Date.now() + 3 * 3600000)) }));
     await commitOps(ops);
+    const ra = await createStaffAccount(slug, adminEmail, randomPass(), 'admin');
+    await ref.update({ migrateUntil:firebase.firestore.FieldValue.delete() });
+    if(ra === 'created'){ try{ await sendAdminReset(adminEmail); }catch(err){ console.error(err); } }
     await db.collection('meta').doc('public').set({ defaultOrg:slug });
     await db.collection('meta').doc('migration').set({ done:true, org:slug, at:new Date().toISOString(), sups:sups.length, recs:Object.keys(recs).length, reqs:nReq, invites:nInv });
     defaultOrg = slug;
-    try{ localStorage.setItem('hadeer-owner-org', slug); }catch(err){}
-    attachOrg(slug, 'staff');
     say('ok', 'تم الترحيل: ' + sups.length + ' مشرف، ' + Object.keys(recs).length + ' سجل يومي، ' + nReq + ' طلب، و' + nInv + ' دعوة لحسابات الإدارة.' +
+      '<br>' + (ra === 'created' ? 'أُرسل إلى ' + esc(adminEmail) + ' رابط ليعيّن كلمة مروره ويدير الجهة.' : 'البريد ' + esc(adminEmail) + ' مسجّل مسبقًا، فتُفعَّل إدارته للجهة عند دخوله.') +
       (warn.length ? '<br>هؤلاء رموزهم الجديدة في الجدول الظاهر لك، وسلّمها لهم: ' + warn.map(esc).join('، ') : '') +
-      '<br>اطبع الباركود الجديد من «الباركود والموقع». الرابط القديم يبقى يعمل لأن هذه الجهة صارت الافتراضية.');
+      '<br>يطبع مدير الجهة الباركود الجديد من «الباركود والموقع». الرابط القديم يبقى يعمل لأن هذه الجهة صارت الافتراضية.');
     if(warn.length) showPins(codes.filter(c => !c.kept), 'الرموز الجديدة للمشرفين');
     renderPlatform();
   }catch(e){
@@ -5641,6 +5682,8 @@ document.addEventListener('click', e => {
   if(ADMIN_TABS.includes(tab) && !isAdmin) return;
   if(SYS_TABS.includes(tab) && currentRole !== 'admin') return;
   if(tab === 'platform' && !isOwner) return;
+  // مالك المنصة: إدارة المنصة فقط
+  if(isOwner && tab !== 'platform' && btn.id !== 'loginTabBtn') return;
   goTab(tab);
 });
 $('#menuBtn').addEventListener('click', () => document.body.classList.toggle('menu-open'));
@@ -5656,7 +5699,7 @@ $('#togglePass').addEventListener('click', () => {
 
 // ---------- عرض سجل التعديلات ----------
 let logRows = [], logLast = null, logBusy = false;
-const LOG_KIND = { rec:'calendar-check', sup:'users', settings:'clock', auto:'alarm-clock', req:'inbox' };
+const LOG_KIND = { rec:'calendar-check', sup:'users', settings:'clock', auto:'alarm-clock', req:'inbox', owner:'shield-check' };
 async function loadLog(reset){
   if(orgMode !== 'staff' || !orgRef || logBusy) return;
   logBusy = true;
@@ -5834,14 +5877,16 @@ function applyRole(role){
   currentRole = role;
   isAdmin = !!role;
   document.body.classList.toggle('is-auth', isAdmin);
-  document.querySelectorAll('.admin-only').forEach(b => b.style.display = isAdmin ? '' : 'none');
-  document.querySelectorAll('.sysadmin-only').forEach(b => b.style.display = role === 'admin' ? '' : 'none');
+  document.querySelectorAll('.admin-only').forEach(b => b.style.display = isAdmin && !isOwner ? '' : 'none');
+  document.querySelectorAll('.sysadmin-only').forEach(b => b.style.display = role === 'admin' && !isOwner ? '' : 'none');
   document.querySelectorAll('.owner-only').forEach(b => b.style.display = isOwner ? '' : 'none');
+  document.querySelectorAll('.sidebar .sb-group:not(.admin-only):not(.sysadmin-only)').forEach(g => g.style.display = isOwner ? 'none' : '');
+  if(isOwner) document.querySelectorAll('.sysadmin-only.sb-group').forEach(g => { g.style.display = ''; g.querySelectorAll('.sysadmin-only').forEach(b => b.style.display = 'none'); });
   const em = (auth.currentUser && auth.currentUser.email) || '';
   $('#userEmail').textContent = em;
   $('#userRole').textContent = isOwner ? 'مالك المنصة' : (ROLE_LABELS[role] || '');
   $('#userAv').textContent = em ? em.slice(0, 2).toUpperCase() : '—';
-  const target = isAdmin ? (isOwner && !ORG ? 'platform' : 'dashboard') : (pendingLoginMsg ? 'login' : 'checkin');
+  const target = isOwner ? 'platform' : (isAdmin ? 'dashboard' : (pendingLoginMsg ? 'login' : 'checkin'));
   goTab(target);
   $('#loginResult').innerHTML = (!isAdmin && pendingLoginMsg) ? '<div class="checkin-result err">' + pendingLoginMsg + '</div>' : '';
   pendingLoginMsg = '';
@@ -5885,10 +5930,6 @@ async function resolveAccount(user){
   }
   return null;
 }
-function ownerOrg(){
-  try{ const o = localStorage.getItem('hadeer-owner-org'); if(o) return o; }catch(e){}
-  return URL_ORG || defaultOrg || null;
-}
 
 auth.onAuthStateChanged(async user => {
   await orgReady;
@@ -5914,11 +5955,12 @@ auth.onAuthStateChanged(async user => {
     return;
   }
   isOwner = !!acc.owner;
-  const role = isOwner ? 'admin' : acc.role;
-  if(!ROLE_LABELS[role]){ pendingLoginMsg = 'صلاحية الحساب غير معروفة.'; auth.signOut(); return; }
+  // مالك المنصة لا يرتبط بأي جهة ولا يحمّل بياناتها
+  const role = isOwner ? 'owner' : acc.role;
+  if(!isOwner && !ROLE_LABELS[role]){ pendingLoginMsg = 'صلاحية الحساب غير معروفة.'; auth.signOut(); return; }
   currentRole = role;
-  const org = isOwner ? ownerOrg() : acc.org;
-  if(org) attachOrg(org, 'staff'); else attachOrg(null, 'staff');
+  try{ localStorage.removeItem('hadeer-owner-org'); }catch(e){}
+  attachOrg(isOwner ? null : acc.org, 'staff');
   applyRole(role);
   if(acc.first) showToast('أصبحت مالك المنصة. ابدأ بترحيل البيانات القديمة من صفحة «المنصة»');
   if(!isOwner) setTimeout(() => { if(orgStatus() === 'off') showToast('اشتراك الجهة متوقف: يمكنك الاطلاع والتصدير فقط'); }, 3000);
@@ -6203,7 +6245,7 @@ let nMode = '', nKey = '', nIdent = '', nUnsub = null, nList = [], nKnown = null
 const nMe = () => ((auth.currentUser && auth.currentUser.email) || '').toLowerCase();
 
 function nSync(){
-  const mode = (isAdmin && orgMode === 'staff') ? 'staff' : (meSup ? 'sup' : '');
+  const mode = (isAdmin && !isOwner && orgMode === 'staff') ? 'staff' : (meSup ? 'sup' : '');
   const key = !ORG ? '' : (mode === 'staff' ? 'staff' : (mode === 'sup' ? nSupTo(meSup) : ''));
   const wrap = $('#bellWrap');
   if(wrap) wrap.style.display = mode ? '' : 'none';
