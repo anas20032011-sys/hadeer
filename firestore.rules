@@ -22,11 +22,19 @@ service cloud.firestore {
     function isMember(org) { return signedIn() && exists(memberPath(org)); }
     function memberRole(org) { return get(memberPath(org)).data.role; }
 
-    // قراءة: عضو الجهة أو مالك المنصة (حتى لو انتهى الاشتراك، ليتمكن من تصدير بياناته)
-    function canRead(org) { return isOwner() || isMember(org); }
-    // كتابة: مالك المنصة، أو عضو والجهة مفعّلة
-    function canWrite(org) { return isOwner() || (isMember(org) && orgLive(org)); }
-    function canAdmin(org) { return isOwner() || (isMember(org) && memberRole(org) == 'admin' && orgLive(org)); }
+    // سرية بيانات الجهات: مالك المنصة يدير الجهات والاشتراكات فقط، ولا يقرأ بيانات أي جهة ولا يكتبها.
+    // الاستثناء الوحيد: نافذة ترحيل النظام القديم (migrateUntil)، مؤقتة لا تتجاوز ٤ ساعات من إنشاء الجهة،
+    // وتُغلق بإزالة الحقل عند انتهاء الترحيل.
+    function migrating(org) {
+      let o = orgData(org);
+      return isOwner() && o.get('migrateUntil', null) is timestamp && request.time < o.migrateUntil;
+    }
+    // قراءة: عضو الجهة (حتى لو انتهى الاشتراك، ليتمكن من تصدير بياناته)
+    function canRead(org) { return isMember(org) || migrating(org); }
+    // كتابة: عضو والجهة مفعّلة
+    function canWrite(org) { return (isMember(org) && orgLive(org)) || migrating(org); }
+    function canAdmin(org) { return (isMember(org) && memberRole(org) == 'admin' && orgLive(org)) || migrating(org); }
+    function notOwnerUid(u) { return !exists(/databases/$(database)/documents/owners/$(u)); }
 
     function isDate(s) { return s is string && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
     function safeText(s, max) { return s is string && s.size() <= max && !s.matches('.*[<>].*'); }
@@ -79,12 +87,16 @@ service cloud.firestore {
     // ---------- فهرس المستخدمين: كل حساب مرتبط بجهة واحدة ----------
     match /users/{u} {
       allow get: if signedIn() && (u == uid() || isOwner() || canAdmin(resource.data.org));
-      allow list: if isOwner();
+      allow list: if false;
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['org', 'role', 'email'])
         && request.resource.data.role in ['admin', 'monitor']
+        && notOwnerUid(u)
         && (canAdmin(request.resource.data.org)
-            || (u == uid() && existsAfter(/databases/$(database)/documents/orgs/$(request.resource.data.org)/members/$(u))));
+            || (u == uid() && existsAfter(/databases/$(database)/documents/orgs/$(request.resource.data.org)/members/$(u)))
+            // مالك المنصة يُنشئ حساب مدير الجهة فقط (بلا وصول لبياناتها)
+            || (isOwner() && request.resource.data.role == 'admin'
+                && existsAfter(/databases/$(database)/documents/orgs/$(request.resource.data.org)/members/$(u))));
       allow update: if canAdmin(resource.data.org) && request.resource.data.org == resource.data.org
         && request.resource.data.role in ['admin', 'monitor'];
       allow delete: if canAdmin(resource.data.org) && u != uid();
@@ -96,7 +108,9 @@ service cloud.firestore {
       allow create, update: if signedIn()
         && request.resource.data.keys().hasOnly(['org', 'role', 'by'])
         && request.resource.data.role in ['admin', 'monitor']
-        && canAdmin(request.resource.data.org);
+        && (canAdmin(request.resource.data.org)
+            || (isOwner() && request.resource.data.role == 'admin'
+                && exists(/databases/$(database)/documents/orgs/$(request.resource.data.org))));
       allow delete: if signedIn() && (
         (request.auth.token.email != null && request.auth.token.email.lower() == email)
         || canAdmin(resource.data.org));
@@ -138,8 +152,23 @@ service cloud.firestore {
       // الإعدادات والاسم عامة (تحتاجها صفحة التحضير)، ولا تحتوي أسرارًا
       allow get: if true;
       allow list: if isOwner();
-      allow create, delete: if isOwner() && validSettings(request.resource.data.s);
-      allow update: if isOwner() && validSettings(request.resource.data.s)
+      // مالك المنصة: إنشاء الجهة، وتفعيلها وإيقافها، ومدة اشتراكها، واسمها، ولا شيء من إعداداتها أو بياناتها
+      allow create: if isOwner() && validSettings(request.resource.data.s)
+        && request.resource.data.keys().hasOnly(['name', 'active', 'expiresAt', 's', 'createdAt', 'migrateUntil'])
+        && okName(request.resource.data.name)
+        && request.resource.data.active is bool
+        && (!('migrateUntil' in request.resource.data)
+            || (request.resource.data.migrateUntil is timestamp
+                && request.resource.data.migrateUntil <= request.time + duration.value(4, 'h')
+                // نافذة الترحيل لمرة واحدة فقط: ترحيل النظام القديم
+                && !exists(/databases/$(database)/documents/meta/migration)));
+      allow update: if (isOwner()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active', 'expiresAt', 'name', 'migrateUntil'])
+            && request.resource.data.active is bool
+            && okName(request.resource.data.name)
+            // نافذة الترحيل لا تُفتح ولا تُمدَّد بعد الإنشاء، تُغلق فقط
+            && !(request.resource.data.diff(resource.data).affectedKeys().hasAny(['migrateUntil'])
+                 && 'migrateUntil' in request.resource.data))
         || (canAdmin(org)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['s', 'name'])
             && okName(request.resource.data.name)
@@ -162,12 +191,15 @@ service cloud.firestore {
 
       // أعضاء الإدارة: مدير النظام ومشرف المتابعة
       match /members/{u} {
-        allow read: if canRead(org);
-        allow create: if (canAdmin(org) && validMember())
+        // مالك المنصة يرى بريد أعضاء الإدارة وصلاحياتهم فقط، لاسترجاع دخول مدير الجهة
+        allow read: if canRead(org) || isOwner();
+        allow create: if notOwnerUid(u) && (
+          (canAdmin(org) && validMember())
+          || (isOwner() && validMember() && request.resource.data.role == 'admin' && u != uid())
           || (u == uid() && validMember()
               && request.auth.token.email != null
               && get(/databases/$(database)/documents/invites/$(request.auth.token.email.lower())).data.org == org
-              && get(/databases/$(database)/documents/invites/$(request.auth.token.email.lower())).data.role == request.resource.data.role);
+              && get(/databases/$(database)/documents/invites/$(request.auth.token.email.lower())).data.role == request.resource.data.role));
         allow update: if canAdmin(org) && validMember() && u != uid();
         allow delete: if canAdmin(org) && u != uid();
         function validMember() {
@@ -316,12 +348,13 @@ service cloud.firestore {
       // سجل التعديلات: إضافة فقط، بوقت الخادم وبريد من قام بالتعديل، ولا يُعدَّل ولا يُحذف
       match /log/{lid} {
         allow read: if canRead(org);
-        allow create: if canWrite(org)
-          && request.resource.data.keys().hasOnly(['ts', 'by', 'kind', 'text'])
+        allow create: if request.resource.data.keys().hasOnly(['ts', 'by', 'kind', 'text'])
           && request.resource.data.ts == request.time
           && request.auth.token.email != null && request.resource.data.by == request.auth.token.email
-          && request.resource.data.kind in ['rec', 'sup', 'settings', 'auto', 'req']
-          && safeText(request.resource.data.text, 300);
+          && safeText(request.resource.data.text, 300)
+          && ((canWrite(org) && request.resource.data.kind in ['rec', 'sup', 'settings', 'auto', 'req'])
+              // ما يفعله مالك المنصة في حسابات الجهة يظهر لإدارتها في سجل التعديلات (يكتبه ولا يقرؤه)
+              || (isOwner() && request.resource.data.kind == 'owner'));
         allow update, delete: if false;
       }
 

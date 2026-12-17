@@ -1,6 +1,6 @@
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'fs';
-import { doc, getDoc, setDoc, updateDoc, getDocs, collection, query, where, writeBatch, serverTimestamp, Timestamp, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, getDocs, collection, query, where, writeBatch, serverTimestamp, Timestamp, deleteDoc, deleteField } from 'firebase/firestore';
 
 const env = await initializeTestEnvironment({ projectId: 'demo-hadeer', firestore: { rules: readFileSync('../firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 } });
 const now = new Date();
@@ -242,9 +242,71 @@ await t('owner update lead', updateDoc(doc(legacy, 'leads/D1'), { status: 'conta
 await t('owner lead bad status', updateDoc(doc(legacy, 'leads/D1'), { status: 'x' }), false);
 await t('owner lead change phone', updateDoc(doc(legacy, 'leads/D1'), { phone: '0500000000' }), false);
 await t('owner delete lead', deleteDoc(doc(legacy, 'leads/D1')), true);
-await t('owner create mapping (migration)', setDoc(doc(legacy, 'supAccounts/MIG1'), { org: 'c', supId: 'SUPM1aaaa' }), true);
+// سرية بيانات الجهات: المالك لا يقرأ ولا يكتب بيانات أي جهة
+await t('owner no mapping outside migration', setDoc(doc(legacy, 'supAccounts/MIG1'), { org: 'c', supId: 'SUPM1aaaa' }), false);
+await t('owner read recs', getDocs(collection(legacy, 'orgs/a/recs')), false);
+await t('owner get rec', getDoc(doc(legacy, `orgs/a/recs/${today}_SUP1aaaa`)), false);
+await t('owner read reqs', getDocs(collection(legacy, 'orgs/a/reqs')), false);
+await t('owner read log', getDocs(collection(legacy, 'orgs/a/log')), false);
+await t('owner read staffNotifs', getDocs(collection(legacy, 'orgs/a/staffNotifs')), false);
+await t('owner read days', getDocs(collection(legacy, 'orgs/a/days')), false);
+await t('owner read inbox', getDocs(collection(legacy, 'orgs/a/sups/SUP1aaaa/inbox')), false);
+await t('owner read sup reqs', getDocs(collection(legacy, 'orgs/a/sups/SUP1aaaa/reqs')), false);
+await t('owner write rec', setDoc(doc(legacy, `orgs/a/recs/${today}_SUP2bbbb`), { supId: 'SUP2bbbb', date: today, st: 'absent' }), false);
+await t('owner add sup', setDoc(doc(legacy, 'orgs/a/sups/OWNX1aaa'), { name: 'دخيل' }), false);
+await t('owner delete sup', deleteDoc(doc(legacy, 'orgs/a/sups/SUP2bbbb')), false);
+await t('owner add req', setDoc(doc(legacy, 'orgs/a/reqs/OWR1'), { supId: 'SUP1aaaa' }), false);
+await t('owner write days', setDoc(doc(legacy, 'orgs/a/days/2026-01-01'), { autoClosed: true }), false);
+await t('owner get mapping', getDoc(doc(legacy, 'supAccounts/S1a')), false);
+await t('owner change settings', updateDoc(doc(legacy, 'orgs/a'), { 's.grace': 30 }), false);
+await t('owner change geo', updateDoc(doc(legacy, 'orgs/a'), { 's.geo': { enabled: false } }), false);
+await t('owner add monitor member', setDoc(doc(legacy, 'orgs/a/members/NEWM'), { role: 'monitor', email: 'n@x.com', by: 'legacy@x.com' }), false);
+await t('owner change member role', setDoc(doc(legacy, 'orgs/a/members/mon1'), { role: 'admin', email: 'm@a.com', by: '' }), false);
+await t('owner delete member', deleteDoc(doc(legacy, 'orgs/a/members/mon1')), false);
+await t('owner self member', setDoc(doc(legacy, 'orgs/a/members/L1'), { role: 'admin', email: 'legacy@x.com', by: '' }), false);
+await t('owner delete org', deleteDoc(doc(legacy, 'orgs/a')), false);
+await t('owner open migration window later', updateDoc(doc(legacy, 'orgs/a'), { migrateUntil: Timestamp.fromDate(new Date(Date.now() + 3600000)) }), false);
+await t('owner create org with extra field', setDoc(doc(legacy, 'orgs/c2'), { name: 'حلقة', active: true, expiresAt: null, s: S(600), secret: 1 }), false);
+// ما يبقى للمالك: الاشتراك، واسترجاع دخول المدير
+await t('owner toggle org', updateDoc(doc(legacy, 'orgs/a'), { active: false }), true);
+await t('owner extend org', updateDoc(doc(legacy, 'orgs/a'), { active: true, expiresAt: null }), true);
+await t('owner rename org', updateDoc(doc(legacy, 'orgs/a'), { name: 'جمعية' }), true);
+await t('owner list members', getDocs(collection(legacy, 'orgs/a/members')), true);
+await t('owner provision admin', (async () => { const b = writeBatch(legacy); b.set(doc(legacy, 'orgs/a/members/NEWA'), { role: 'admin', email: 'new@x.com', by: 'legacy@x.com' }); b.set(doc(legacy, 'users/NEWA'), { org: 'a', role: 'admin', email: 'new@x.com' }); await b.commit(); })(), true);
+await t('owner users without member', setDoc(doc(legacy, 'users/NOMEM'), { org: 'a', role: 'admin', email: 'z@x.com' }), false);
+await t('owner provision monitor user', (async () => { const b = writeBatch(legacy); b.set(doc(legacy, 'orgs/a/members/NEWB'), { role: 'admin', email: 'b@x.com', by: '' }); b.set(doc(legacy, 'users/NEWB'), { org: 'a', role: 'monitor', email: 'b@x.com' }); await b.commit(); })(), false);
+await t('owner provision another owner', setDoc(doc(legacy, 'orgs/a/members/L2'), { role: 'admin', email: 'legacy2@x.com', by: '' }), false);
+await t('owner invite admin', setDoc(doc(legacy, 'invites/old@x.com'), { org: 'a', role: 'admin', by: 'legacy@x.com' }), true);
+await t('owner invite monitor', setDoc(doc(legacy, 'invites/old2@x.com'), { org: 'a', role: 'monitor', by: 'legacy@x.com' }), false);
+await t('owner invite to missing org', setDoc(doc(legacy, 'invites/old3@x.com'), { org: 'nope', role: 'admin', by: 'legacy@x.com' }), false);
+await t('owner log entry', setDoc(doc(legacy, 'orgs/a/log/OWL1'), { ts: serverTimestamp(), by: 'Legacy@x.com', kind: 'owner', text: 'مالك المنصة أضاف مدير الجهة' }), true);
+await t('owner log fake kind', setDoc(doc(legacy, 'orgs/a/log/OWL2'), { ts: serverTimestamp(), by: 'Legacy@x.com', kind: 'rec', text: 'x' }), false);
+await t('admin log owner kind', setDoc(doc(admin, 'orgs/a/log/OWL3'), { ts: serverTimestamp(), by: 'a@a.com', kind: 'owner', text: 'x' }), false);
+await t('new admin reads org', getDocs(collection(env.authenticatedContext('NEWA', { email: 'new@x.com' }).firestore(), 'orgs/a/recs')), true);
+await t('owner list users', getDocs(collection(legacy, 'users')), false);
+// المالك عضو مدعو لا يُقبل
+await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'invites/legacy2@x.com'), { org: 'a', role: 'admin', by: 'a@a.com' }); });
+await t('owner accepts invite', setDoc(doc(legacy2, 'orgs/a/members/L2'), { role: 'admin', email: 'legacy2@x.com', by: 'a@a.com' }), false);
 
-await t('owner migrate decided req', (async () => { const r = { supId: 'SUP1aaaa', supName: 'أحمد', type: 'leave', from: today, to: today, time: '', reason: '', status: 'approved', createdAt: '2026', decidedBy: 'x' }; const b = writeBatch(legacy); b.set(doc(legacy, 'orgs/a/reqs/OLD1'), r); b.set(doc(legacy, 'orgs/a/sups/SUP1aaaa/reqs/OLD1'), r); await b.commit(); })(), true);
+// نافذة ترحيل النظام القديم: مؤقتة ولمرة واحدة
+const mig = Timestamp.fromDate(new Date(Date.now() + 3 * 3600000));
+await t('owner migration window too long', setDoc(doc(legacy, 'orgs/m0'), { name: 'قديمة', active: true, expiresAt: null, s: S(600), migrateUntil: Timestamp.fromDate(new Date(Date.now() + 5 * 3600000)) }), false);
+await t('owner create migration org', setDoc(doc(legacy, 'orgs/m'), { name: 'قديمة', active: true, expiresAt: null, s: S(600), createdAt: '2026', migrateUntil: mig }), true);
+await t('owner create mapping (migration)', setDoc(doc(legacy, 'supAccounts/MIG1'), { org: 'm', supId: 'SUPM1aaaa' }), true);
+await t('owner migrate sup', setDoc(doc(legacy, 'orgs/m/sups/SUPM1aaaa'), { name: 'أحمد', createdAt: '2026', login: 'x@x.app', uid: 'MIG1' }), true);
+await t('owner migrate decided req', (async () => { const r = { supId: 'SUPM1aaaa', supName: 'أحمد', type: 'leave', from: today, to: today, time: '', reason: '', status: 'approved', createdAt: '2026', decidedBy: 'x' }; const b = writeBatch(legacy); b.set(doc(legacy, 'orgs/m/reqs/OLD1'), r); b.set(doc(legacy, 'orgs/m/sups/SUPM1aaaa/reqs/OLD1'), r); await b.commit(); })(), true);
+await t('owner migrate invite monitor', setDoc(doc(legacy, 'invites/oldmon@x.com'), { org: 'm', role: 'monitor', by: 'legacy@x.com' }), true);
+await t('owner window not for other org', getDocs(collection(legacy, 'orgs/a/recs')), false);
+await t('owner extend window', updateDoc(doc(legacy, 'orgs/m'), { migrateUntil: Timestamp.fromDate(new Date(Date.now() + 3.5 * 3600000)) }), false);
+await t('owner close window', updateDoc(doc(legacy, 'orgs/m'), { migrateUntil: deleteField() }), true);
+await t('owner after window', getDocs(collection(legacy, 'orgs/m/recs')), false);
+await t('owner reopen window', updateDoc(doc(legacy, 'orgs/m'), { migrateUntil: mig }), false);
+await env.withSecurityRulesDisabled(async c => {
+  await setDoc(doc(c.firestore(), 'orgs/mx'), { name: 'قديمة', active: true, s: S(600), migrateUntil: Timestamp.fromDate(new Date(Date.now() - 60000)) });
+  await setDoc(doc(c.firestore(), 'meta/migration'), { done: true });
+});
+await t('owner expired window', getDocs(collection(legacy, 'orgs/mx/recs')), false);
+await t('owner second migration window', setDoc(doc(legacy, 'orgs/m2'), { name: 'قديمة', active: true, expiresAt: null, s: S(600), migrateUntil: mig }), false);
 console.log(`passed ${pass}, failed ${fail}`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);
