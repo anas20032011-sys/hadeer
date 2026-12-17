@@ -307,6 +307,60 @@ await env.withSecurityRulesDisabled(async c => {
 });
 await t('owner expired window', getDocs(collection(legacy, 'orgs/mx/recs')), false);
 await t('owner second migration window', setDoc(doc(legacy, 'orgs/m2'), { name: 'قديمة', active: true, expiresAt: null, s: S(600), migrateUntil: mig }), false);
+
+// أسماء المستخدمين لحسابات الإدارة
+{ const L = n => `st-${n}@hadeer-attendance.firebaseapp.com`;
+  const mk = (db, name, uid, login, org = 'a', role = 'monitor', extra = {}) => { const b = writeBatch(db);
+    b.set(doc(db, `logins/${name}`), { login, org });
+    b.set(doc(db, `orgs/${org}/members/${uid}`), Object.assign({ role, email: login, by: 'a@a.com', user: name, mustChange: true }, extra));
+    b.set(doc(db, `users/${uid}`), { org, role, email: login });
+    return b.commit(); };
+  await t('admin create username account', mk(admin, 'ahmad', 'UA1', L('aaaaaaaabbbb')), true);
+  await t('pub get login by name', getDoc(doc(pub, 'logins/ahmad')), true);
+  await t('pub list logins', getDocs(collection(pub, 'logins')), false);
+  await t('admin list logins', getDocs(collection(admin, 'logins')), false);
+  await t('admin overwrite taken name in other org', setDoc(doc(admin, 'logins/ahmad'), { login: L('zzzzzzzzzzzz'), org: 'b' }), false);
+  await t('mon create login', setDoc(doc(mon, 'logins/khalid'), { login: L('cccccccccccc'), org: 'a' }), false);
+  await t('stranger create login', setDoc(doc(stranger, 'logins/khalid'), { login: L('cccccccccccc'), org: 'a' }), false);
+  await t('login to real email', setDoc(doc(admin, 'logins/khalid'), { login: 'victim@gmail.com', org: 'a' }), false);
+  await t('bad username', setDoc(doc(admin, 'logins/Bad Name'), { login: L('cccccccccccc'), org: 'a' }), false);
+  await t('login extra field', setDoc(doc(admin, 'logins/khalid'), { login: L('cccccccccccc'), org: 'a', role: 'admin' }), false);
+  await t('member user without login', setDoc(doc(admin, 'orgs/a/members/UA2'), { role: 'monitor', email: L('dddddddddddd'), by: '', user: 'nobody' }), false);
+  await t('member user of other account', setDoc(doc(admin, 'orgs/a/members/UA3'), { role: 'admin', email: L('eeeeeeeeeeee'), by: '', user: 'ahmad' }), false);
+  await t('member bad mustChange', setDoc(doc(admin, 'orgs/a/members/UA4'), { role: 'monitor', email: 'x@x.com', by: '', mustChange: 'yes' }), false);
+  const ua1 = env.authenticatedContext('UA1', { email: L('aaaaaaaabbbb') }).firestore();
+  await t('username account reads org', getDocs(collection(ua1, 'orgs/a/recs')), true);
+  await t('user clears own mustChange', updateDoc(doc(ua1, 'orgs/a/members/UA1'), { mustChange: false }), true);
+  await t('user sets own mustChange true', updateDoc(doc(ua1, 'orgs/a/members/UA1'), { mustChange: true }), false);
+  await t('user raises own role', updateDoc(doc(ua1, 'orgs/a/members/UA1'), { role: 'admin' }), false);
+  await t('user log by username', setDoc(doc(ua1, 'orgs/a/log/UL1'), { ts: serverTimestamp(), by: 'ahmad', kind: 'rec', text: 'x' }), true);
+  await t('user log by internal email', setDoc(doc(ua1, 'orgs/a/log/UL2'), { ts: serverTimestamp(), by: L('aaaaaaaabbbb'), kind: 'rec', text: 'x' }), true);
+  await t('user log by other name', setDoc(doc(ua1, 'orgs/a/log/UL3'), { ts: serverTimestamp(), by: 'boss', kind: 'rec', text: 'x' }), false);
+  await t('mon log by username of other', setDoc(doc(mon, 'orgs/a/log/UL4'), { ts: serverTimestamp(), by: 'ahmad', kind: 'rec', text: 'x' }), false);
+  await t('admin acct log', setDoc(doc(admin, 'orgs/a/log/UL5'), { ts: serverTimestamp(), by: 'a@a.com', kind: 'acct', text: 'إنشاء حساب' }), true);
+  await t('admin role change keeps user', updateDoc(doc(admin, 'orgs/a/members/UA1'), { role: 'admin' }), true);
+  await t('admin role back', updateDoc(doc(admin, 'orgs/a/members/UA1'), { role: 'monitor' }), true);
+  // تعيين كلمة مؤقتة: حساب جديد لنفس الاسم وإلغاء القديم
+  const reset = (db, org, oldUid, name, newUid, login, role = 'monitor') => { const b = writeBatch(db);
+    b.delete(doc(db, `orgs/${org}/members/${oldUid}`)); b.delete(doc(db, `users/${oldUid}`));
+    b.set(doc(db, `logins/${name}`), { login, org });
+    b.set(doc(db, `orgs/${org}/members/${newUid}`), { role, email: login, by: 'x', user: name, mustChange: true });
+    b.set(doc(db, `users/${newUid}`), { org, role, email: login });
+    return b.commit(); };
+  await t('mon reset username', reset(mon, 'a', 'UA1', 'ahmad', 'UA9', L('ffffffffffff')), false);
+  await t('admin reset username', reset(admin, 'a', 'UA1', 'ahmad', 'UA5', L('gggggggggggg')), true);
+  await t('old account loses access', getDocs(collection(ua1, 'orgs/a/recs')), false);
+  await t('admin other org relink', setDoc(doc(env.authenticatedContext('admin1', { email: 'a@a.com' }).firestore(), 'logins/ahmad'), { login: L('hhhhhhhhhhhh'), org: 'b' }), false);
+  // مالك المنصة: مدير جهة باسم مستخدم، واسترجاعه
+  await t('owner create username admin', mk(legacy, 'boss', 'UB1', L('iiiiiiiiiiii'), 'a', 'admin', { by: 'legacy@x.com' }), true);
+  await t('owner create username monitor', mk(legacy, 'mon2', 'UB2', L('jjjjjjjjjjjj'), 'a', 'monitor', { by: 'legacy@x.com' }), false);
+  await t('owner login for missing org', setDoc(doc(legacy, 'logins/ghost'), { login: L('kkkkkkkkkkkk'), org: 'nope' }), false);
+  await t('owner reset admin username', reset(legacy, 'a', 'UB1', 'boss', 'UB3', L('llllllllllll'), 'admin'), true);
+  await t('owner reset monitor username', reset(legacy, 'a', 'UA5', 'ahmad', 'UB4', L('mmmmmmmmmmmm')), false);
+  await t('owner delete login', deleteDoc(doc(legacy, 'logins/boss')), false);
+  await t('owner still no data', getDocs(collection(legacy, 'orgs/a/recs')), false);
+  await t('admin remove username account', (async () => { const b = writeBatch(admin); b.delete(doc(admin, 'orgs/a/members/UA5')); b.delete(doc(admin, 'users/UA5')); b.delete(doc(admin, 'logins/ahmad')); await b.commit(); })(), true);
+  await t('admin of other org delete login', deleteDoc(doc(env.authenticatedContext('adminB', {}).firestore(), 'logins/boss')), false); }
 console.log(`passed ${pass}, failed ${fail}`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

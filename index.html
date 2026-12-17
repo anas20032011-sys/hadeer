@@ -306,6 +306,10 @@ input:disabled, select:disabled{ background:var(--line-2); color:var(--slate-2);
 .log-row .what{ flex:1; font-weight:700; line-height:1.7; }
 .log-row .who{ font-size:12px; color:var(--muted); font-weight:500; direction:ltr; unicode-bidi:plaintext; }
 .pin-table td.pin{ font-weight:900; letter-spacing:4px; direction:ltr; text-align:center; }
+table.heatmap.pin-table{ min-width:0; }
+.pin-table.pw td.pin{ letter-spacing:.5px; font-size:17px; }
+.pin-table td{ padding:10px 6px; font-size:15px; }
+.pin-table th{ padding:6px; }
 .shift-sel{ max-width:150px; }
 .shift-row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
 .shift-row input[type=text]{ flex:1; min-width:120px; }
@@ -348,6 +352,7 @@ section#login.active{ display:block; position:fixed; inset:0; z-index:300; backg
 .lf-card h3{ font-size:26px; font-weight:900; margin-bottom:4px; }
 .lf-card .sub{ color:var(--slate); font-weight:600; margin-bottom:26px; }
 .lf-card label{ display:block; font-size:13px; font-weight:800; margin:0 0 7px; }
+#pwModal label{ display:block; font-size:13px; font-weight:800; margin:14px 0 7px; }
 .field{ position:relative; margin-bottom:18px; }
 .field.ltr{ direction:ltr; }
 .field > .ic{ position:absolute; inset-inline-start:14px; top:50%; transform:translateY(-50%); color:var(--slate-2); pointer-events:none; }
@@ -442,7 +447,7 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
 
 /* ---------- نافذة تعديل الوقت ---------- */
 .modal{ position:fixed; inset:0; z-index:400; display:grid; place-items:center; padding:16px; background:rgba(var(--deep-rgb),.55); backdrop-filter:blur(3px); }
-.modal[hidden]{ display:none; }
+.modal[hidden], .modal-head [hidden]{ display:none; }
 .modal-card{ width:100%; max-width:440px; max-height:92vh; overflow:auto; background:var(--surface); border-radius:var(--r-lg); padding:24px; box-shadow:var(--sh-2); animation:fade .2s ease; }
 .modal-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
 .modal-head h3{ font-size:21px; font-weight:900; }
@@ -685,8 +690,8 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
               <div class="lf-icon"><svg class="ic lg" aria-hidden="true"><use href="#i-lock"/></svg></div>
               <h3>تسجيل دخول الإدارة</h3>
               <div class="sub">لمدير النظام ومشرف المتابعة</div>
-              <label for="loginEmail">البريد الإلكتروني</label>
-              <div class="field ltr"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg><input type="email" id="loginEmail" dir="ltr" autocomplete="username" placeholder="name@example.com"></div>
+              <label for="loginEmail">اسم المستخدم أو البريد</label>
+              <div class="field ltr"><svg class="ic" aria-hidden="true"><use href="#i-user-round"/></svg><input type="text" id="loginEmail" dir="ltr" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="ahmad"></div>
               <label for="loginPass">كلمة المرور</label>
               <div class="field ltr"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><input type="password" id="loginPass" dir="ltr" autocomplete="current-password" placeholder="••••••••"><button type="button" class="eye" id="togglePass" aria-label="إظهار كلمة المرور"><svg class="ic"><use href="#i-eye"/></svg></button></div>
               <button class="primary-btn lg" id="loginBtn">تسجيل الدخول</button>
@@ -924,11 +929,11 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
     </div>
     <div class="card" id="migrateCard" style="display:none;">
       <div class="block-title" style="font-size:14px; font-weight:800; margin-bottom:8px;">ترحيل بيانات النظام القديم</div>
-      <div class="note" style="margin-top:0;">تُنقل المشرفون والسجلات والطلبات والإعدادات من النظام القديم إلى أول جهة، وتبقى النسخة القديمة كما هي للرجوع إليها. تُعطى حسابات الإدارة القديمة دعوات تُفعَّل عند دخولها. بعد الترحيل لا يرى مالك المنصة بيانات الجهة، ويديرها مديرها بالبريد الذي تكتبه هنا، ويصله رابط لتعيين كلمة مروره.</div>
+      <div class="note" style="margin-top:0;">تُنقل المشرفون والسجلات والطلبات والإعدادات من النظام القديم إلى أول جهة، وتبقى النسخة القديمة كما هي للرجوع إليها. تُعطى حسابات الإدارة القديمة دعوات تُفعَّل عند دخولها. بعد الترحيل لا يرى مالك المنصة بيانات الجهة، ويديرها مديرها باسم المستخدم أو البريد الذي تكتبه هنا: اسم المستخدم يأخذ كلمة مرور مؤقتة تظهر لك مرة واحدة، والبريد يصله رابط لتعيين كلمة مروره.</div>
       <div class="add-row">
         <input type="text" id="migSlug" placeholder="معرّف الجهة بالإنجليزية (مثال: main)" style="direction:ltr; text-align:left; max-width:240px;">
         <input type="text" id="migName" placeholder="اسم الجهة (مثال: جمعية تحفيظ ...)">
-        <input type="email" id="migAdmin" placeholder="بريد مدير الجهة (غير بريدك)" style="direction:ltr; text-align:left;">
+        <input type="text" id="migAdmin" placeholder="اسم مستخدم مدير الجهة أو بريده (غير بريدك)" autocapitalize="none" style="direction:ltr; text-align:left;">
         <button id="migBtn">بدء الترحيل</button>
       </div>
       <div id="migResult"></div>
@@ -940,11 +945,11 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
         <input type="text" id="orgName" placeholder="اسم الجهة">
       </div>
       <div class="add-row">
-        <input type="email" id="orgAdminEmail" placeholder="بريد مدير الجهة" style="direction:ltr; text-align:left;">
+        <input type="text" id="orgAdminEmail" placeholder="اسم مستخدم مدير الجهة (أو بريده)" autocapitalize="none" style="direction:ltr; text-align:left;">
         <input type="text" id="orgDays" placeholder="مدة الاشتراك بالأيام (فارغ = مفتوح)" inputmode="numeric" style="max-width:240px;">
         <button id="orgCreateBtn">إنشاء الجهة</button>
       </div>
-      <div class="note">يصل مدير الجهة رابط على بريده ليعيّن كلمة مروره بنفسه، فلا يعرفها أحد غيره (قد يصل إلى مجلد الرسائل غير المرغوبة). لكل جهة رابط تحضير خاص بها، ولا ترى أي جهة بيانات غيرها، ولا يرى مالك المنصة بيانات الجهات. عند انتهاء الاشتراك يتوقف التحضير، ويبقى للإدارة الاطلاع والتصدير.</div>
+      <div class="note">باسم المستخدم: تظهر لك كلمة مرور مؤقتة مرة واحدة تسلّمها لمدير الجهة، ويغيّرها إلزامًا عند أول دخول. بالبريد: يصله رابط ليعيّن كلمة مروره بنفسه (قد يصل إلى مجلد الرسائل غير المرغوبة). لكل جهة رابط تحضير خاص بها، ولا ترى أي جهة بيانات غيرها، ولا يرى مالك المنصة بيانات الجهات. عند انتهاء الاشتراك يتوقف التحضير، ويبقى للإدارة الاطلاع والتصدير.</div>
     </div>
     <div class="card">
       <div class="block-title" style="font-size:14px; font-weight:800; margin-bottom:8px;">الجهات</div>
@@ -956,8 +961,8 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
     <div class="card">
       <div class="block-title" style="font-size:13px; font-weight:700; color:var(--ink-soft); margin-bottom:10px;">إضافة حساب جديد</div>
       <div class="add-row">
-        <input type="email" id="newAccEmail" placeholder="البريد الإلكتروني" style="direction:ltr; text-align:left;">
-        <input type="text" id="newAccPass" placeholder="كلمة المرور (٨ أحرف فأكثر)" style="direction:ltr; text-align:left; max-width:220px;">
+        <input type="text" id="newAccEmail" placeholder="اسم المستخدم (أو بريد إلكتروني)" autocapitalize="none" autocorrect="off" spellcheck="false" style="direction:ltr; text-align:left;">
+        <input type="text" id="newAccPass" placeholder="كلمة المرور (٨ أحرف فأكثر)" style="direction:ltr; text-align:left; max-width:220px; display:none;">
         <select id="newAccRole">
           <option value="monitor">مشرف متابعة</option>
           <option value="admin">مدير النظام</option>
@@ -966,7 +971,8 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
       </div>
       <div class="note" style="margin-top:-6px; margin-bottom:14px;">
         <b>مدير النظام:</b> كل الصلاحيات (إدارة المشرفين والإعدادات والحسابات + كل ما يخص مشرف المتابعة).<br>
-        <b>مشرف متابعة:</b> التحضير اليومي، تقرير الفترة، الإحصائيات، التصدير والطباعة.
+        <b>مشرف متابعة:</b> التحضير اليومي، تقرير الفترة، الإحصائيات، التصدير والطباعة.<br>
+        <b>اسم المستخدم:</b> حروف إنجليزية صغيرة وأرقام (مثال: ahmad أو m.salem). تظهر لك كلمة مرور مؤقتة مرة واحدة، ويغيّرها صاحب الحساب عند أول دخول. إذا نسيها فاضغط زر المفتاح بجانب اسمه لتعيين كلمة مؤقتة جديدة.
       </div>
       <div id="accountsList"></div>
     </div>
@@ -1098,9 +1104,22 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
 <div class="modal" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pmTitle" hidden>
   <div class="modal-card">
     <div class="modal-head"><h3 id="pmTitle">رموز المشرفين</h3><button class="icon-btn del-btn" id="pmClose" type="button" aria-label="إغلاق"><svg class="ic sm" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-    <div class="note" style="margin-top:0;">هذه الرموز لا تُحفظ في النظام ولن تظهر مرة أخرى. سلّم كل مشرف رمزه على انفراد، ويستطيع تغييره من صفحة «سجلي».</div>
-    <div class="heatmap-wrap"><table class="heatmap pin-table"><thead><tr><th>المشرف</th><th>الرمز</th></tr></thead><tbody id="pmTable"></tbody></table></div>
+    <div class="note" id="pmNote" style="margin-top:0;">هذه الرموز لا تُحفظ في النظام ولن تظهر مرة أخرى. سلّم كل مشرف رمزه على انفراد، ويستطيع تغييره من صفحة «سجلي».</div>
+    <div class="heatmap-wrap"><table class="heatmap pin-table"><thead><tr><th id="pmH1">المشرف</th><th id="pmH2">الرمز</th></tr></thead><tbody id="pmTable"></tbody></table></div>
     <div class="modal-actions"><button class="primary-btn" id="pmDownload" type="button">تنزيل ملف Excel</button><button class="btn-ghost" id="pmDone" type="button">تم، حفظتها</button></div>
+  </div>
+</div>
+
+<div class="modal" id="pwModal" role="dialog" aria-modal="true" aria-labelledby="pwTitle" hidden>
+  <div class="modal-card">
+    <div class="modal-head"><h3 id="pwTitle">عيّن كلمة مرور جديدة</h3><button class="icon-btn del-btn" id="pwClose" type="button" aria-label="إغلاق"><svg class="ic sm" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <div class="note" id="pwNote" style="margin-top:0;">دخلت بكلمة مرور مؤقتة. اختر كلمة مرور خاصة بك لا يعرفها غيرك.</div>
+    <label for="pwNew">كلمة المرور الجديدة (٨ أحرف فأكثر)</label>
+    <div class="field ltr"><input type="password" id="pwNew" dir="ltr" autocomplete="new-password"></div>
+    <label for="pwNew2">أعد كتابتها</label>
+    <div class="field ltr"><input type="password" id="pwNew2" dir="ltr" autocomplete="new-password"></div>
+    <div id="pwResult"></div>
+    <div class="modal-actions"><button class="primary-btn" id="pwSave" type="button">حفظ كلمة المرور</button><button class="btn-ghost" id="pwLogout" type="button">تسجيل الخروج</button></div>
   </div>
 </div>
 
@@ -3437,6 +3456,11 @@ const FV = firebase.firestore.FieldValue;
 // المشرف يدخل بحساب خاص (اسمه + رمز من ٦ أرقام) على نسخة منفصلة من Firebase، فلا يخرج حساب الإدارة من الجهاز نفسه.
 // Firebase يحدّ من محاولات الدخول الخاطئة، فلا يمكن تخمين الرموز بقراءات كثيرة.
 const SUP_DOMAIN = 'hadeer-attendance.firebaseapp.com';
+// أسماء مستخدمي الإدارة: حروف إنجليزية صغيرة وأرقام و . _ - (من ٣ إلى ٣٠)
+const USER_RE = /^[a-z0-9][a-z0-9._-]{2,29}$/;
+const USER_HINT = 'اسم المستخدم من ٣ إلى ٣٠ خانة: حروف إنجليزية صغيرة وأرقام و . _ - ويبدأ بحرف أو رقم';
+let myUser = '', myMustChange = false;
+const staffLabel = () => myUser || ((auth.currentUser && auth.currentUser.email) || '');
 const supApp = firebase.initializeApp(firebaseConfig, 'sup');
 const supAuth = supApp.auth();
 const supDb = supApp.firestore();
@@ -3602,7 +3626,7 @@ async function doSave(){
   if(orgMode !== 'staff' || !orgRef) return;
   const ops = [];
   const logs = logQueue.splice(0);
-  const me = auth.currentUser && auth.currentUser.email;
+  const me = auth.currentUser && staffLabel();
   const cur = recsFromState();
   const touched = [];
   new Set([...Object.keys(cur.recs), ...Object.keys(synced.recs)]).forEach(id => {
@@ -4664,25 +4688,30 @@ const accErrMsg = e => {
 };
 
 let pmRows = [];
-function showPins(rows, title){
+const PM_DEFAULT = { h1:'المشرف', h2:'الرمز', note:'هذه الرموز لا تُحفظ في النظام ولن تظهر مرة أخرى. سلّم كل مشرف رمزه على انفراد، ويستطيع تغييره من صفحة «سجلي».', file:'رموز-المشرفين' };
+let pmOpt = PM_DEFAULT;
+function showPins(rows, title, opt){
   pmRows = rows.slice();
+  pmOpt = Object.assign({}, PM_DEFAULT, opt || {});
+  $('#pmTable').closest('table').classList.toggle('pw', !!opt);
+  $('#pmH1').textContent = pmOpt.h1; $('#pmH2').textContent = pmOpt.h2; $('#pmNote').textContent = pmOpt.note;
   $('#pmTitle').textContent = title || 'رموز المشرفين';
   $('#pmTable').innerHTML = pmRows.map(r => '<tr><td>' + esc(r.name) + '</td><td class="pin">' + esc(r.pin) + '</td></tr>').join('');
   $('#pinModal').hidden = false;
   document.body.style.overflow = 'hidden';
 }
 function closePins(ask){
-  if(ask && pmRows.length && !confirm('هذه الرموز لن تظهر مرة أخرى. تأكدت أنك حفظتها؟')) return;
+  if(ask && pmRows.length && !confirm('هذه البيانات لن تظهر مرة أخرى. تأكدت أنك حفظتها؟')) return;
   $('#pinModal').hidden = true; $('#pmTable').innerHTML = ''; pmRows = [];
   document.body.style.overflow = '';
 }
 $('#pmClose').addEventListener('click', () => closePins(true));
 $('#pmDone').addEventListener('click', () => closePins(false));
 $('#pmDownload').addEventListener('click', () => {
-  const ws = XLSX.utils.aoa_to_sheet([['المشرف', 'الرمز']].concat(pmRows.map(r => [r.name, r.pin])));
+  const ws = XLSX.utils.aoa_to_sheet([[pmOpt.h1, pmOpt.h2]].concat(pmRows.map(r => [r.name, r.pin])));
   ws['!cols'] = [{ wch:30 }, { wch:12 }];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'الرموز');
-  XLSX.writeFile(wb, 'رموز-المشرفين-' + fmtDate(new Date()) + '.xlsx');
+  XLSX.writeFile(wb, pmOpt.file + '-' + fmtDate(new Date()) + '.xlsx');
 });
 
 async function addSupervisor(){
@@ -5031,7 +5060,7 @@ async function addRequest(req){
 }
 
 async function decideRequest(id, decision, note){
-  const by = (auth.currentUser && auth.currentUser.email || '').toLowerCase();
+  const by = staffLabel().toLowerCase();
   const ref = orgRef.collection('reqs').doc(id);
   const r = await db.runTransaction(async t => {
     const s = await t.get(ref);
@@ -5413,7 +5442,8 @@ async function renderPlatform(){
     // مديرو كل جهة (البريد فقط) لاسترجاع الدخول، بلا أي وصول لبياناتها
     const admins = {};
     await Promise.all(platformOrgs.map(o => db.collection('orgs').doc(o.id).collection('members').where('role', '==', 'admin').get()
-      .then(x => { admins[o.id] = x.docs.map(d => d.data().email || '').filter(Boolean).sort(); })
+      .then(x => { admins[o.id] = x.docs.map(d => ({ uid:d.id, email:d.data().email || '', user:d.data().user || '' })).filter(m => m.user || m.email)
+        .sort((a, b) => (a.user || a.email).localeCompare(b.user || b.email)); })
       .catch(() => { admins[o.id] = null; })));
     const base = location.origin + location.pathname;
     list.innerHTML = platformOrgs.length ? platformOrgs.map(o => {
@@ -5426,7 +5456,9 @@ async function renderPlatform(){
           <div class="req-meta" style="direction:ltr; text-align:right;">${esc(base + '?o=' + o.id)}</div>
           <div class="req-meta">${live ? 'مفعّلة' : 'متوقفة'} · ${expTxt}</div>
           <div class="req-meta org-admins">${admins[o.id] === null ? 'تعذّر تحميل المديرين'
-            : (admins[o.id].length ? 'مدير الجهة: ' + admins[o.id].map(m => `<span style="direction:ltr; unicode-bidi:plaintext;">${esc(m)}</span> <button class="link-btn" data-oreset="${esc(m)}" title="إرسال رابط تعيين كلمة المرور إلى بريده">إرسال رابط كلمة المرور</button>`).join(' · ')
+            : (admins[o.id].length ? 'مدير الجهة: ' + admins[o.id].map(m => m.user
+                ? `<span style="direction:ltr; unicode-bidi:plaintext;">${esc(m.user)}</span> <button class="link-btn" data-ouser="${esc(m.user)}" data-ouid="${esc(m.uid)}" data-oorg="${esc(o.id)}" title="لمدير نسي كلمة مروره ولا يوجد مدير آخر يعيّنها له">كلمة مرور مؤقتة</button>`
+                : `<span style="direction:ltr; unicode-bidi:plaintext;">${esc(m.email)}</span> <button class="link-btn" data-oreset="${esc(m.email)}" title="إرسال رابط تعيين كلمة المرور إلى بريده">إرسال رابط كلمة المرور</button>`).join(' · ')
             : 'لا يوجد مدير بعد')}</div></div></div>
         <div class="row-actions">
           <button class="primary-btn" data-oadmin="${esc(o.id)}">إضافة مدير</button>
@@ -5456,27 +5488,41 @@ $('#orgCreateBtn').addEventListener('click', async () => {
   const days = $('#orgDays').value.trim();
   if(!SLUG_RE.test(slug)){ showToast('المعرّف من ٣ إلى ٣٠ حرفًا: حروف إنجليزية صغيرة وأرقام و -'); return; }
   if(!cleanName(name)){ showToast('اكتب اسم الجهة'); return; }
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ showToast('أدخل بريد مدير الجهة'); return; }
+  const bad = adminIdError(email);
+  if(bad){ showToast(bad); return; }
   if(days && !(Number(days) > 0)){ showToast('مدة الاشتراك رقم بالأيام'); return; }
   const btn = $('#orgCreateBtn'); btn.disabled = true;
   try{
     const ref = db.collection('orgs').doc(slug);
     if((await ref.get()).exists){ showToast('هذا المعرّف مستخدم، اختر غيره'); return; }
+    if(!email.includes('@') && (await db.collection('logins').doc(email).get()).exists){ showToast('اسم المستخدم مستخدم، اختر اسمًا آخر'); return; }
     await ref.set(orgDoc(name, days));
     const r = await ownerAddAdmin(slug, email);
     ['#orgSlug','#orgName','#orgAdminEmail','#orgDays'].forEach(x => $(x).value = '');
-    showToast(r === 'created' ? 'تم إنشاء الجهة، وأُرسل لمديرها رابط تعيين كلمة المرور' : 'تم إنشاء الجهة، والبريد مسجّل مسبقًا فتُفعَّل صلاحيته عند دخوله');
+    if(r.pass) showTempPass(email, r.pass, 'تم إنشاء الجهة: حساب مديرها');
+    else showToast(r.state === 'created' ? 'تم إنشاء الجهة، وأُرسل لمديرها رابط تعيين كلمة المرور' : 'تم إنشاء الجهة، والبريد مسجّل مسبقًا فتُفعَّل صلاحيته عند دخوله');
     renderPlatform();
   }catch(e){
     console.error(e);
-    showToast('تعذّر إنشاء الجهة');
+    showToast(e && e.code === 'user-taken' ? 'أُنشئت الجهة، لكن اسم المستخدم مستخدم: أضف مديرها من «إضافة مدير»' : 'تعذّر إنشاء الجهة');
   }finally{ btn.disabled = false; }
 });
 
 $('#orgList').addEventListener('click', async e => {
   if(!isOwner) return;
-  const b = e.target.closest('[data-oadmin],[data-oreset],[data-oextend],[data-otoggle],[data-odefault],[data-ocopy]');
+  const b = e.target.closest('[data-oadmin],[data-oreset],[data-ouser],[data-oextend],[data-otoggle],[data-odefault],[data-ocopy]');
   if(!b) return;
+  if(b.dataset.ouser){
+    const name = b.dataset.ouser, org = b.dataset.oorg;
+    if(!confirm('تعيين كلمة مرور مؤقتة لمدير الجهة ' + name + '؟\nاستخدمها فقط إذا نسي مدير الجهة كلمة مروره ولا يوجد مدير آخر في جهته يعيّنها له. تتوقف كلمة مروره الحالية، ويظهر هذا الإجراء في سجل تعديلات الجهة، ويُطلب منه تغييرها عند أول دخول.')) return;
+    try{
+      const tp = await resetUserAccount(org, b.dataset.ouid, name, 'admin');
+      await acctLog(org, 'owner', 'مالك المنصة عيّن كلمة مرور مؤقتة لمدير الجهة: ' + name);
+      showTempPass(name, tp, 'كلمة مرور مؤقتة لمدير الجهة');
+      renderPlatform();
+    }catch(err){ console.error(err); showToast(userErrMsg(err)); }
+    return;
+  }
   if(b.dataset.oreset){
     try{ await sendAdminReset(b.dataset.oreset); showToast('أُرسل رابط تعيين كلمة المرور إلى ' + b.dataset.oreset); }
     catch(err){ console.error(err); showToast('تعذّر إرسال الرابط'); }
@@ -5486,12 +5532,13 @@ $('#orgList').addEventListener('click', async e => {
   const ref = db.collection('orgs').doc(id);
   try{
     if(b.dataset.oadmin){
-      const em = (prompt('بريد مدير الجهة الجديد (يصله رابط ليعيّن كلمة مروره بنفسه):', '') || '').trim().toLowerCase();
+      const em = (prompt('اسم مستخدم مدير الجهة الجديد (تظهر لك كلمة مرور مؤقتة)، أو بريده (يصله رابط ليعيّن كلمة مروره):', '') || '').trim().toLowerCase();
       if(!em) return;
-      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ showToast('أدخل بريدًا إلكترونيًا صحيحًا'); return; }
-      if(em === (auth.currentUser.email || '').toLowerCase()){ showToast('استخدم بريدًا غير بريد مالك المنصة'); return; }
+      const bad = adminIdError(em);
+      if(bad){ showToast(bad); return; }
       const r = await ownerAddAdmin(id, em);
-      showToast(r === 'created' ? 'تمت إضافة المدير، وأُرسل له رابط تعيين كلمة المرور' : 'البريد مسجّل مسبقًا: تُفعَّل صلاحيته عند دخوله بكلمة مروره الحالية');
+      if(r.pass) showTempPass(em, r.pass, 'تمت إضافة مدير الجهة');
+      else showToast(r.state === 'created' ? 'تمت إضافة المدير، وأُرسل له رابط تعيين كلمة المرور' : 'البريد مسجّل مسبقًا: تُفعَّل صلاحيته عند دخوله بكلمة مروره الحالية');
       renderPlatform();
       return;
     }
@@ -5517,7 +5564,7 @@ $('#orgList').addEventListener('click', async e => {
     }
     showToast('تم التحديث');
     renderPlatform();
-  }catch(err){ console.error(err); showToast('تعذّر تنفيذ العملية'); }
+  }catch(err){ console.error(err); showToast(err && err.code === 'user-taken' ? 'اسم المستخدم مستخدم، اختر اسمًا آخر' : 'تعذّر تنفيذ العملية'); }
 });
 
 // رابط تعيين كلمة المرور يصل إلى بريد المدير، فلا يعرف مالك المنصة كلمة مروره
@@ -5529,16 +5576,29 @@ function randomPass(){
   const a = new Uint8Array(24); crypto.getRandomValues(a);
   return Array.from(a, x => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 56]).join('') + '#9a';
 }
-// مالك المنصة يضيف مدير جهة: حساب بكلمة مرور عشوائية لا تُحفظ ولا تُعرض، ثم رابط تعيين كلمة المرور إلى بريده.
+// مدير الجهة باسم مستخدم أو ببريد، وليس بريد مالك المنصة
+function adminIdError(v){
+  if(!v) return 'اكتب اسم مستخدم مدير الجهة أو بريده';
+  if(v.includes('@')){
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return 'أدخل بريدًا إلكترونيًا صحيحًا';
+    if(v === (auth.currentUser.email || '').toLowerCase()) return 'استخدم غير بريد مالك المنصة، فمالك المنصة لا يرى بيانات الجهات';
+    return '';
+  }
+  return USER_RE.test(v) ? '' : USER_HINT;
+}
+// مالك المنصة يضيف مدير جهة. باسم مستخدم: كلمة مرور مؤقتة تظهر له مرة واحدة ويغيّرها المدير عند أول دخول.
+// ببريد: كلمة مرور عشوائية لا تُحفظ ولا تُعرض، ثم رابط تعيين كلمة المرور إلى بريده.
 // يُكتب ذلك في سجل تعديلات الجهة لتراه إدارتها.
-async function ownerAddAdmin(org, email){
-  const r = await createStaffAccount(org, email, randomPass(), 'admin');
-  if(r === 'created'){ try{ await sendAdminReset(email); }catch(e){ console.error(e); } }
-  try{
-    await db.collection('orgs').doc(org).collection('log').doc().set({ ts:firebase.firestore.FieldValue.serverTimestamp(), by:(auth.currentUser.email || ''),
-      kind:'owner', text:cleanText('مالك المنصة أضاف مدير الجهة: ' + email, 300) });
-  }catch(e){ console.error(e); }
-  return r;
+async function ownerAddAdmin(org, id){
+  let out;
+  if(!id.includes('@')){
+    out = { state:'created', pass:await createUserAccount(org, id, 'admin') };
+  }else{
+    out = { state:await createStaffAccount(org, id, randomPass(), 'admin') };
+    if(out.state === 'created'){ try{ await sendAdminReset(id); }catch(e){ console.error(e); } }
+  }
+  await acctLog(org, 'owner', 'مالك المنصة أضاف مدير الجهة: ' + id);
+  return out;
 }
 
 // ترحيل النظام القديم (وثيقة hadeer/appData) إلى أول جهة. لا يحذف شيئًا من القديم.
@@ -5551,8 +5611,10 @@ $('#migBtn').addEventListener('click', async () => {
   const say = (cls, m) => { out.innerHTML = '<div class="checkin-result ' + cls + '">' + m + '</div>'; };
   if(!SLUG_RE.test(slug)){ say('err', 'المعرّف من ٣ إلى ٣٠ حرفًا: حروف إنجليزية صغيرة وأرقام و -'); return; }
   if(!cleanName(name)){ say('err', 'اكتب اسم الجهة'); return; }
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(adminEmail)){ say('err', 'اكتب بريد مدير الجهة'); return; }
-  if(adminEmail === (auth.currentUser.email || '').toLowerCase()){ say('err', 'اكتب بريدًا غير بريد مالك المنصة، فمالك المنصة لا يرى بيانات الجهات'); return; }
+  const badAdmin = adminIdError(adminEmail);
+  if(badAdmin){ say('err', badAdmin); return; }
+  const byUser = !adminEmail.includes('@');
+  if(byUser && (await db.collection('logins').doc(adminEmail).get()).exists){ say('err', 'اسم المستخدم مستخدم، اختر اسمًا آخر'); return; }
   if(!confirm('نقل بيانات النظام القديم إلى الجهة «' + cleanName(name) + '» وتسليم إدارتها إلى ' + adminEmail + '؟')) return;
   const btn = $('#migBtn'); btn.disabled = true;
   say('info', 'جارٍ الترحيل... لا تغلق الصفحة');
@@ -5630,17 +5692,22 @@ $('#migBtn').addEventListener('click', async () => {
     // نافذة ترحيل مؤقتة (٣ ساعات) يكتب فيها المالك بيانات الجهة، ثم تُغلق عند الانتهاء
     await ref.set(Object.assign(orgDoc(name, '', od.settings || DEFAULT_SETTINGS()), { migrateUntil:firebase.firestore.Timestamp.fromDate(new Date(Date.now() + 3 * 3600000)) }));
     await commitOps(ops);
-    const ra = await createStaffAccount(slug, adminEmail, randomPass(), 'admin');
+    let ra, adminPass = '';
+    if(byUser){ adminPass = await createUserAccount(slug, adminEmail, 'admin'); ra = 'created'; }
+    else ra = await createStaffAccount(slug, adminEmail, randomPass(), 'admin');
     await ref.update({ migrateUntil:firebase.firestore.FieldValue.delete() });
-    if(ra === 'created'){ try{ await sendAdminReset(adminEmail); }catch(err){ console.error(err); } }
+    if(ra === 'created' && !byUser){ try{ await sendAdminReset(adminEmail); }catch(err){ console.error(err); } }
     await db.collection('meta').doc('public').set({ defaultOrg:slug });
     await db.collection('meta').doc('migration').set({ done:true, org:slug, at:new Date().toISOString(), sups:sups.length, recs:Object.keys(recs).length, reqs:nReq, invites:nInv });
     defaultOrg = slug;
     say('ok', 'تم الترحيل: ' + sups.length + ' مشرف، ' + Object.keys(recs).length + ' سجل يومي، ' + nReq + ' طلب، و' + nInv + ' دعوة لحسابات الإدارة.' +
-      '<br>' + (ra === 'created' ? 'أُرسل إلى ' + esc(adminEmail) + ' رابط ليعيّن كلمة مروره ويدير الجهة.' : 'البريد ' + esc(adminEmail) + ' مسجّل مسبقًا، فتُفعَّل إدارته للجهة عند دخوله.') +
+      '<br>' + (byUser ? 'حساب مدير الجهة: ' + esc(adminEmail) + '، وكلمة مروره المؤقتة في النافذة الظاهرة.' : ra === 'created' ? 'أُرسل إلى ' + esc(adminEmail) + ' رابط ليعيّن كلمة مروره ويدير الجهة.' : 'البريد ' + esc(adminEmail) + ' مسجّل مسبقًا، فتُفعَّل إدارته للجهة عند دخوله.') +
       (warn.length ? '<br>هؤلاء رموزهم الجديدة في الجدول الظاهر لك، وسلّمها لهم: ' + warn.map(esc).join('، ') : '') +
       '<br>يطبع مدير الجهة الباركود الجديد من «الباركود والموقع». الرابط القديم يبقى يعمل لأن هذه الجهة صارت الافتراضية.');
-    if(warn.length) showPins(codes.filter(c => !c.kept), 'الرموز الجديدة للمشرفين');
+    const pinRows = codes.filter(c => !c.kept);
+    if(byUser) pinRows.unshift({ name:'مدير الجهة: ' + adminEmail, pin:adminPass });
+    if(pinRows.length) showPins(pinRows, byUser ? 'حساب مدير الجهة والرموز الجديدة' : 'الرموز الجديدة للمشرفين', byUser
+      ? { h1:'الحساب', h2:'الرمز أو كلمة المرور', note:'لا تُحفظ هذه البيانات ولن تظهر مرة أخرى. كلمة مرور مدير الجهة مؤقتة يغيّرها عند أول دخول، ورموز المشرفين يسلّمها لهم مدير الجهة.' } : undefined);
     renderPlatform();
   }catch(e){
     console.error(e);
@@ -5699,7 +5766,7 @@ $('#togglePass').addEventListener('click', () => {
 
 // ---------- عرض سجل التعديلات ----------
 let logRows = [], logLast = null, logBusy = false;
-const LOG_KIND = { rec:'calendar-check', sup:'users', settings:'clock', auto:'alarm-clock', req:'inbox', owner:'shield-check' };
+const LOG_KIND = { rec:'calendar-check', sup:'users', settings:'clock', auto:'alarm-clock', req:'inbox', owner:'shield-check', acct:'key-round' };
 async function loadLog(reset){
   if(orgMode !== 'staff' || !orgRef || logBusy) return;
   logBusy = true;
@@ -5865,7 +5932,7 @@ $('#tmSave').addEventListener('click', () => {
   if(newIn) state.records[key + ':time'] = newIn; else delete state.records[key + ':time'];
   if(newOut) state.records[key + ':outtime'] = newOut; else delete state.records[key + ':outtime']; delete state.records[key + ':edit'];
   if(newSt) state.records[key] = newSt;
-  state.records[key + ':edit'] = ((auth.currentUser && auth.currentUser.email) || '').toLowerCase() + '|' + new Date().toISOString();
+  state.records[key + ':edit'] = staffLabel().toLowerCase() + '|' + new Date().toISOString();
   saveState();
   closeTimeModal();
   renderDaily(); renderMonthly(); renderDashboard();
@@ -5882,7 +5949,7 @@ function applyRole(role){
   document.querySelectorAll('.owner-only').forEach(b => b.style.display = isOwner ? '' : 'none');
   document.querySelectorAll('.sidebar .sb-group:not(.admin-only):not(.sysadmin-only)').forEach(g => g.style.display = isOwner ? 'none' : '');
   if(isOwner) document.querySelectorAll('.sysadmin-only.sb-group').forEach(g => { g.style.display = ''; g.querySelectorAll('.sysadmin-only').forEach(b => b.style.display = 'none'); });
-  const em = (auth.currentUser && auth.currentUser.email) || '';
+  const em = auth.currentUser ? staffLabel() : '';
   $('#userEmail').textContent = em;
   $('#userRole').textContent = isOwner ? 'مالك المنصة' : (ROLE_LABELS[role] || '');
   $('#userAv').textContent = em ? em.slice(0, 2).toUpperCase() : '—';
@@ -5903,7 +5970,7 @@ async function resolveAccount(user){
   if(u.exists){
     const org = u.data().org;
     const m = await db.collection('orgs').doc(org).collection('members').doc(user.uid).get();
-    if(m.exists) return { org, role:m.data().role };
+    if(m.exists) return { org, role:m.data().role, user:m.data().user || '', mustChange:m.data().mustChange === true };
   }
   if(email){
     const inv = await db.collection('invites').doc(email).get().catch(() => null);
@@ -5934,7 +6001,8 @@ async function resolveAccount(user){
 auth.onAuthStateChanged(async user => {
   await orgReady;
   if(!user){
-    isOwner = false;
+    isOwner = false; myUser = ''; myMustChange = false;
+    if(!$('#pwModal').hidden) closePwModal();
     attachOrg(publicOrg(), 'public');
     applyRole(null);
     return;
@@ -5959,24 +6027,73 @@ auth.onAuthStateChanged(async user => {
   const role = isOwner ? 'owner' : acc.role;
   if(!isOwner && !ROLE_LABELS[role]){ pendingLoginMsg = 'صلاحية الحساب غير معروفة.'; auth.signOut(); return; }
   currentRole = role;
+  myUser = acc.user || ''; myMustChange = !!acc.mustChange;
   try{ localStorage.removeItem('hadeer-owner-org'); }catch(e){}
   attachOrg(isOwner ? null : acc.org, 'staff');
   applyRole(role);
+  if(myMustChange) openPwModal(true);
   if(acc.first) showToast('أصبحت مالك المنصة. ابدأ بترحيل البيانات القديمة من صفحة «المنصة»');
   if(!isOwner) setTimeout(() => { if(orgStatus() === 'off') showToast('اشتراك الجهة متوقف: يمكنك الاطلاع والتصدير فقط'); }, 3000);
 });
 
-$('#loginBtn').addEventListener('click', () => {
-  const email = $('#loginEmail').value.trim();
+$('#loginBtn').addEventListener('click', async () => {
+  const id = $('#loginEmail').value.trim();
   const pass = $('#loginPass').value;
   const resultBox = $('#loginResult');
-  if(!email || !pass){
-    resultBox.innerHTML = '<div class="checkin-result err">أدخل البريد وكلمة المرور</div>';
+  const bad = () => { resultBox.innerHTML = '<div class="checkin-result err">بيانات الدخول غير صحيحة</div>'; };
+  if(!id || !pass){
+    resultBox.innerHTML = '<div class="checkin-result err">أدخل اسم المستخدم وكلمة المرور</div>';
     return;
+  }
+  // البريد كما هو، واسم المستخدم يُحوَّل إلى بريد الدخول الداخلي المرتبط به
+  let email = id;
+  if(!id.includes('@')){
+    const name = id.toLowerCase();
+    if(!USER_RE.test(name)){ bad(); return; }
+    try{
+      const l = await db.collection('logins').doc(name).get();
+      if(!l.exists){ bad(); return; }
+      email = l.data().login;
+    }catch(e){ console.error(e); resultBox.innerHTML = '<div class="checkin-result err">تعذّر الاتصال، تحقق من الإنترنت وأعد المحاولة</div>'; return; }
   }
   auth.signInWithEmailAndPassword(email, pass)
     .then(() => { $('#loginPass').value = ''; })
-    .catch(() => { resultBox.innerHTML = '<div class="checkin-result err">بيانات الدخول غير صحيحة</div>'; });
+    .catch(bad);
+});
+
+// ---------- تغيير كلمة المرور (إلزامي بعد كلمة مؤقتة) ----------
+let pwForced = false;
+function openPwModal(forced){
+  pwForced = !!forced;
+  $('#pwTitle').textContent = forced ? 'عيّن كلمة مرور جديدة' : 'تغيير كلمة المرور';
+  $('#pwNote').textContent = forced ? 'دخلت بكلمة مرور مؤقتة. اختر كلمة مرور خاصة بك لا يعرفها غيرك، ولا يمكنك المتابعة قبل ذلك.' : 'اختر كلمة مرور جديدة لا يعرفها غيرك.';
+  $('#pwClose').hidden = !!forced;
+  $('#pwNew').value = ''; $('#pwNew2').value = ''; $('#pwResult').innerHTML = '';
+  $('#pwModal').hidden = false;
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => $('#pwNew').focus(), 50);
+}
+function closePwModal(){ $('#pwModal').hidden = true; document.body.style.overflow = ''; }
+$('#pwClose').addEventListener('click', () => { if(!pwForced) closePwModal(); });
+$('#pwLogout').addEventListener('click', () => { closePwModal(); auth.signOut(); });
+$('#pwSave').addEventListener('click', async () => {
+  const a = $('#pwNew').value, b2 = $('#pwNew2').value;
+  const say = m => { $('#pwResult').innerHTML = '<div class="checkin-result err">' + m + '</div>'; };
+  if(a.length < 8){ say('كلمة المرور ٨ أحرف على الأقل'); return; }
+  if(a !== b2){ say('كلمتا المرور غير متطابقتين'); return; }
+  const btn = $('#pwSave'); btn.disabled = true;
+  try{
+    await auth.currentUser.updatePassword(a);
+    if(myMustChange && orgRef){
+      await orgRef.collection('members').doc(auth.currentUser.uid).update({ mustChange:false });
+      myMustChange = false;
+    }
+    closePwModal();
+    showToast('تم حفظ كلمة المرور الجديدة');
+  }catch(e){
+    console.error(e);
+    say(e && e.code === 'auth/requires-recent-login' ? 'سجّل الخروج ثم ادخل مرة أخرى وأعد المحاولة' : (e && e.code === 'auth/weak-password' ? 'كلمة المرور ضعيفة' : 'تعذّر الحفظ، أعد المحاولة'));
+  }finally{ btn.disabled = false; }
 });
 
 // ---------- ACCOUNTS (مدير النظام فقط): أعضاء إدارة الجهة الحالية ----------
@@ -5987,19 +6104,22 @@ async function renderAccounts(){
   box.innerHTML = '<div class="note">جارٍ التحميل...</div>';
   try{
     const snap = await orgRef.collection('members').get();
-    const rows = snap.docs.map(d => ({ uid:d.id, email:d.data().email || '', role:d.data().role }));
-    rows.sort((a, b) => a.email.localeCompare(b.email));
+    const rows = snap.docs.map(d => ({ uid:d.id, email:d.data().email || '', user:d.data().user || '', role:d.data().role, temp:d.data().mustChange === true }));
+    rows.forEach(r => { r.label = r.user || r.email; });
+    rows.sort((a, b) => a.label.localeCompare(b.label));
     const me = auth.currentUser ? auth.currentUser.uid : '';
     box.innerHTML = rows.length ? rows.map(r => `
       <div class="manage-row">
-        <div class="sup-name"><span class="avatar">${esc(r.email.slice(0,2).toUpperCase())}</span><span style="direction:ltr;">${esc(r.email)}</span>${r.uid === me ? '<span class="pin-tag">أنت</span>' : ''}</div>
+        <div class="sup-name"><span class="avatar">${esc(r.label.slice(0,2).toUpperCase())}</span><span style="direction:ltr;">${esc(r.label)}</span>${r.uid === me ? '<span class="pin-tag">أنت</span>' : ''}${r.temp && r.uid !== me ? '<span class="pin-tag" title="لم يغيّر كلمة المرور المؤقتة بعد">مؤقتة</span>' : ''}</div>
         <div class="row-actions">
           <select class="role-sel" data-uid="${esc(r.uid)}" ${r.uid === me ? 'disabled' : ''}>
             <option value="monitor" ${r.role === 'monitor' ? 'selected' : ''}>مشرف متابعة</option>
             <option value="admin" ${r.role === 'admin' ? 'selected' : ''}>مدير النظام</option>
           </select>
-          <button class="icon-btn edit-btn" data-reset="${esc(r.email)}" title="إرسال رابط تغيير كلمة المرور"><svg class="ic sm" aria-hidden="true"><use href="#i-mail"/></svg></button>
-          <button class="icon-btn del-btn" data-remove="${esc(r.uid)}" data-email="${esc(r.email)}" title="إلغاء الصلاحية" ${r.uid === me ? 'disabled style="opacity:.4;cursor:not-allowed;"' : ''}><svg class="ic sm" aria-hidden="true"><use href="#i-x"/></svg></button>
+          ${r.uid === me ? `<button class="icon-btn edit-btn" data-mypw="1" title="تغيير كلمة المرور"><svg class="ic sm" aria-hidden="true"><use href="#i-key-round"/></svg></button>`
+            : r.user ? `<button class="icon-btn edit-btn" data-ureset="${esc(r.uid)}" data-user="${esc(r.user)}" data-role="${esc(r.role)}" title="تعيين كلمة مرور مؤقتة جديدة"><svg class="ic sm" aria-hidden="true"><use href="#i-key-round"/></svg></button>`
+            : `<button class="icon-btn edit-btn" data-reset="${esc(r.email)}" title="إرسال رابط تغيير كلمة المرور"><svg class="ic sm" aria-hidden="true"><use href="#i-mail"/></svg></button>`}
+          <button class="icon-btn del-btn" data-remove="${esc(r.uid)}" data-email="${esc(r.label)}" data-user="${esc(r.user)}" title="إلغاء الصلاحية" ${r.uid === me ? 'disabled style="opacity:.4;cursor:not-allowed;"' : ''}><svg class="ic sm" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
       </div>`).join('') : '<div class="empty-state"><div class="big">لا توجد حسابات</div></div>';
   }catch(e){
@@ -6009,7 +6129,7 @@ async function renderAccounts(){
 
 // إنشاء حساب بتطبيق ثانوي حتى لا يخرج المدير من جلسته
 async function createStaffAccount(org, email, pass, role){
-  const by = (auth.currentUser && auth.currentUser.email || '').toLowerCase();
+  const by = staffLabel().toLowerCase();
   let uid = null;
   try{
     const secondary = firebase.apps.find(a => a.name === 'secondary') || firebase.initializeApp(firebaseConfig, 'secondary');
@@ -6031,17 +6151,82 @@ async function createStaffAccount(org, email, pass, role){
   return 'invited';
 }
 
+// ---------- حسابات الإدارة باسم مستخدم ----------
+// الدخول باسم مستخدم بلا بريد: logins/{name} يربط الاسم ببريد داخلي على نطاق المشروع لا يستقبل رسائل.
+// لذلك لا يوجد رابط «نسيت كلمة المرور»: الاسترجاع بكلمة مرور مؤقتة يعيّنها مدير الجهة،
+// أو مالك المنصة لمدير الجهة نفسه (ويظهر ذلك في سجل تعديلات الجهة)، ويغيّرها صاحبها إلزاميًا عند أول دخول.
+function tempPass(){ let t = ''; for(let i = 0; i < 10; i++) t += 'abcdefghjkmnpqrstuvwxyz23456789'[randInt(31)]; return t; }
+async function newStaffLogin(pass){
+  const login = 'st-' + randomTag() + randomTag() + '@' + SUP_DOMAIN;
+  const sa = secondaryAuth();
+  const cred = await sa.createUserWithEmailAndPassword(login, pass);
+  const uid = cred.user.uid;
+  try{ await sa.signOut(); }catch(e){}
+  return { login, uid };
+}
+// ينشئ حساب إدارة باسم مستخدم، ويعيد كلمة المرور المؤقتة لتُعرض مرة واحدة
+async function createUserAccount(org, name, role){
+  if((await db.collection('logins').doc(name).get()).exists){ const e = new Error('taken'); e.code = 'user-taken'; throw e; }
+  const pass = tempPass();
+  const acc = await newStaffLogin(pass);
+  const b = db.batch();
+  b.set(db.collection('logins').doc(name), { login:acc.login, org });
+  b.set(db.collection('orgs').doc(org).collection('members').doc(acc.uid), { role, email:acc.login, by:staffLabel(), user:name, mustChange:true });
+  b.set(db.collection('users').doc(acc.uid), { org, role, email:acc.login });
+  await b.commit();
+  return pass;
+}
+// كلمة مرور مؤقتة جديدة: حساب دخول جديد لنفس الاسم، ويُلغى الحساب القديم فلا تعمل كلمة مروره السابقة
+async function resetUserAccount(org, oldUid, name, role){
+  const pass = tempPass();
+  const acc = await newStaffLogin(pass);
+  const m = db.collection('orgs').doc(org).collection('members');
+  const b = db.batch();
+  b.delete(m.doc(oldUid));
+  b.delete(db.collection('users').doc(oldUid));
+  b.set(db.collection('logins').doc(name), { login:acc.login, org });
+  b.set(m.doc(acc.uid), { role, email:acc.login, by:staffLabel(), user:name, mustChange:true });
+  b.set(db.collection('users').doc(acc.uid), { org, role, email:acc.login });
+  await b.commit();
+  return pass;
+}
+async function acctLog(org, kind, text){
+  try{
+    await db.collection('orgs').doc(org).collection('log').doc().set({ ts:FV.serverTimestamp(), by:staffLabel(), kind, text:cleanText(text, 300) });
+  }catch(e){ console.error(e); }
+}
+function showTempPass(name, pass, title){
+  showPins([{ name, pin:pass }], title || 'كلمة المرور المؤقتة', { h1:'اسم المستخدم', h2:'كلمة المرور المؤقتة', file:'حساب-' + name,
+    note:'لا تُحفظ كلمة المرور هذه ولن تظهر مرة أخرى. سلّمها لصاحب الحساب على انفراد، ويُطلب منه تغييرها عند أول دخول.' });
+}
+const userErrMsg = e => e && e.code === 'user-taken' ? 'اسم المستخدم مستخدم، اختر اسمًا آخر' : accErrMsg(e).replace('حساب المشرف', 'الحساب');
+
+// حقل كلمة المرور للحساب بالبريد فقط، واسم المستخدم يأخذ كلمة مؤقتة
+$('#newAccEmail').addEventListener('input', () => { $('#newAccPass').style.display = $('#newAccEmail').value.includes('@') ? '' : 'none'; });
 $('#addAccBtn').addEventListener('click', async () => {
   if(currentRole !== 'admin' || !ORG){ showToast('هذه الصلاحية لمدير النظام فقط'); return; }
   const email = $('#newAccEmail').value.trim().toLowerCase();
   const pass = $('#newAccPass').value;
   const role = $('#newAccRole').value;
+  if(!email.includes('@')){
+    if(!USER_RE.test(email)){ showToast(USER_HINT); return; }
+    const btn = $('#addAccBtn'); btn.disabled = true;
+    try{
+      const tp = await createUserAccount(ORG, email, role);
+      acctLog(ORG, 'acct', 'إنشاء حساب ' + (ROLE_LABELS[role] || '') + ': ' + email);
+      $('#newAccEmail').value = '';
+      showTempPass(email, tp, 'تم إنشاء الحساب');
+      renderAccounts();
+    }catch(e){ console.error(e); showToast(userErrMsg(e)); }
+    finally{ btn.disabled = false; }
+    return;
+  }
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ showToast('أدخل بريدًا إلكترونيًا صحيحًا'); return; }
   if(pass.length < 8){ showToast('كلمة المرور ٨ أحرف على الأقل'); return; }
   try{
     const r = await createStaffAccount(ORG, email, pass, role);
     $('#newAccEmail').value = '';
-    $('#newAccPass').value = '';
+    $('#newAccPass').value = ''; $('#newAccPass').style.display = 'none';
     showToast(r === 'created' ? 'تم إنشاء الحساب' : 'البريد مسجّل مسبقًا: ستُفعَّل صلاحيته عند أول دخول له بكلمة مروره الحالية');
     renderAccounts();
   }catch(e){
@@ -6056,7 +6241,7 @@ $('#accountsList').addEventListener('change', async e => {
     const m = orgRef.collection('members').doc(sel.dataset.uid);
     const cur = (await m.get()).data() || {};
     const b = db.batch();
-    b.set(m, { role:sel.value, email:cur.email || '', by:cur.by || '' });
+    b.update(m, { role:sel.value });
     b.set(db.collection('users').doc(sel.dataset.uid), { org:ORG, role:sel.value, email:cur.email || '' });
     await b.commit();
     showToast('تم تحديث الصلاحية');
@@ -6070,6 +6255,19 @@ $('#accountsList').addEventListener('click', async e => {
   if(currentRole !== 'admin' || !orgRef) return;
   const resetBtn = e.target.closest('[data-reset]');
   const rmBtn = e.target.closest('[data-remove]');
+  const uBtn = e.target.closest('[data-ureset]');
+  if(e.target.closest('[data-mypw]')){ openPwModal(false); return; }
+  if(uBtn){
+    const name = uBtn.dataset.user;
+    if(!confirm('تعيين كلمة مرور مؤقتة جديدة للحساب ' + name + '؟ تتوقف كلمة مروره الحالية فورًا، ويغيّر المؤقتة عند أول دخول.')) return;
+    try{
+      const tp = await resetUserAccount(ORG, uBtn.dataset.ureset, name, uBtn.dataset.role);
+      acctLog(ORG, 'acct', 'تعيين كلمة مرور مؤقتة للحساب: ' + name);
+      showTempPass(name, tp, 'كلمة مرور مؤقتة جديدة');
+      renderAccounts();
+    }catch(err){ console.error(err); showToast(userErrMsg(err)); }
+    return;
+  }
   if(resetBtn){
     try{
       await auth.sendPasswordResetEmail(resetBtn.dataset.reset);
@@ -6082,7 +6280,9 @@ $('#accountsList').addEventListener('click', async e => {
       const b = db.batch();
       b.delete(orgRef.collection('members').doc(rmBtn.dataset.remove));
       b.delete(db.collection('users').doc(rmBtn.dataset.remove));
+      if(rmBtn.dataset.user) b.delete(db.collection('logins').doc(rmBtn.dataset.user));
       await b.commit();
+      if(rmBtn.dataset.user) acctLog(ORG, 'acct', 'إلغاء الحساب: ' + rmBtn.dataset.user);
       showToast('تم إلغاء الصلاحية');
       renderAccounts();
     }catch(err){ showToast('تعذّر الإلغاء'); }

@@ -287,6 +287,77 @@ await env.withSecurityRulesDisabled(async c => {
   ok(!/pass/i.test(pw), 'لا تُخزَّن كلمة مرور');
 });
 
+// 8ب) الدخول باسم مستخدم بدل البريد
+A.ev('goTab("platform")');
+A.type('#orgSlug', 'nadi'); A.type('#orgName', 'نادي التجربة'); A.type('#orgAdminEmail', 'nadi.admin'); A.type('#orgDays', '');
+A.click('#orgCreateBtn');
+ok(await until(() => !A.q('#pinModal').hidden && A.ev('pmRows.length') === 1, 15000, 'tp1'), 'إنشاء جهة بمدير باسم مستخدم يعرض كلمة مرور مؤقتة مرة واحدة');
+const tp1 = A.ev('pmRows[0].pin');
+ok(A.ev('pmRows[0].name') === 'nadi.admin' && /^[a-z0-9]{10}$/.test(tp1) && A.q('#pmH1').textContent === 'اسم المستخدم', 'النافذة تعرض اسم المستخدم وكلمته المؤقتة');
+A.click('#pmDone');
+await env.withSecurityRulesDisabled(async c => {
+  const l = await getDoc(doc(c.firestore(), 'logins/nadi.admin'));
+  ok(l.exists() && l.data().org === 'nadi' && /^st-[a-z0-9]+@hadeer-attendance\.firebaseapp\.com$/.test(l.data().login), 'اسم المستخدم مربوط ببريد داخلي');
+  const m = (await getDocs(collection(c.firestore(), 'orgs/nadi/members'))).docs.map(d => d.data());
+  ok(m.length === 1 && m[0].user === 'nadi.admin' && m[0].role === 'admin' && m[0].mustChange === true, 'مدير الجهة باسم مستخدم، ومطالب بتغيير كلمته');
+  ok(!JSON.stringify(m).includes(tp1), 'لا تُخزَّن كلمة المرور المؤقتة');
+});
+ok(await until(() => A.q('#orgList').textContent.includes('nadi.admin') && A.q('[data-ouser="nadi.admin"]'), 10000, 'ouser'), 'المنصة تعرض اسم مستخدم المدير وزر كلمة المرور المؤقتة');
+const U = page(BASE);
+await sleep(1500);
+U.type('#loginEmail', 'nobody.here'); U.type('#loginPass', 'x12345678'); U.click('#loginBtn');
+ok(await until(() => U.q('#loginResult').textContent.includes('غير صحيحة'), 8000, 'nouser'), 'اسم مستخدم غير موجود: بيانات الدخول غير صحيحة');
+U.type('#loginEmail', ' Nadi.Admin '); U.type('#loginPass', tp1); U.click('#loginBtn');
+ok(await until(() => U.ev('currentRole') === 'admin' && U.ev('ORG') === 'nadi', 15000, 'uadmin'), 'مدير الجهة دخل باسم المستخدم');
+ok(!U.q('#pwModal').hidden && U.q('#pwClose').hidden, 'بعد الدخول بكلمة مؤقتة: نافذة تغيير كلمة المرور إلزامية');
+ok(U.q('#userEmail').textContent === 'nadi.admin', 'الشريط يعرض اسم المستخدم لا البريد الداخلي');
+U.type('#pwNew', 'short'); U.type('#pwNew2', 'short'); U.click('#pwSave');
+ok(U.q('#pwResult').textContent.includes('٨'), 'كلمة قصيرة مرفوضة');
+U.type('#pwNew', 'nadipass123'); U.type('#pwNew2', 'nadipass123'); U.click('#pwSave');
+ok(await until(() => U.q('#pwModal').hidden, 10000, 'pwsave'), 'حفظ كلمة المرور الجديدة يغلق النافذة');
+await env.withSecurityRulesDisabled(async c => {
+  const m = (await getDocs(collection(c.firestore(), 'orgs/nadi/members'))).docs.map(d => d.data());
+  ok(m[0].mustChange === false, 'لم يعد مطالبًا بتغيير كلمة المرور');
+});
+// المدير ينشئ مشرف متابعة باسم مستخدم
+U.ev('goTab("accounts")');
+U.type('#newAccEmail', 'mon.one'); U.q('#newAccRole').value = 'monitor'; U.click('#addAccBtn');
+ok(await until(() => !U.q('#pinModal').hidden && U.ev('pmRows.length') === 1, 15000, 'tp2'), 'إنشاء حساب باسم مستخدم من صفحة الحسابات يعرض كلمة مؤقتة');
+const tp2 = U.ev('pmRows[0].pin'); U.click('#pmDone');
+ok(await until(() => U.q('#accountsList').textContent.includes('mon.one') && U.q('[data-ureset]'), 10000, 'accrow'), 'الحساب ظاهر في القائمة بزر كلمة المرور المؤقتة');
+U.click('[data-ureset]');
+ok(await until(() => !U.q('#pinModal').hidden && U.ev('pmRows.length') === 1, 15000, 'tp3'), 'تعيين كلمة مؤقتة جديدة لمن نسي كلمته');
+const tp3 = U.ev('pmRows[0].pin'); U.click('#pmDone');
+ok(tp3 !== tp2, 'الكلمة المؤقتة الجديدة مختلفة');
+const V = page(BASE);
+await sleep(1500);
+V.type('#loginEmail', 'mon.one'); V.type('#loginPass', tp2); V.click('#loginBtn');
+ok(await until(() => V.q('#loginResult').textContent.includes('غير صحيحة'), 8000, 'oldtp'), 'الكلمة المؤقتة القديمة لم تعد تعمل');
+V.type('#loginPass', tp3); V.click('#loginBtn');
+ok(await until(() => V.ev('currentRole') === 'monitor' && V.ev('ORG') === 'nadi', 15000, 'vmon'), 'مشرف المتابعة دخل باسم المستخدم والكلمة الجديدة');
+ok(!V.q('#pwModal').hidden, 'ومطالب بتغييرها');
+await env.withSecurityRulesDisabled(async c => {
+  const log = (await getDocs(collection(c.firestore(), 'orgs/nadi/log'))).docs.map(x => x.data());
+  ok(log.some(l => l.kind === 'acct' && l.by === 'nadi.admin' && l.text.includes('mon.one')), 'السجل يوقّع باسم المستخدم ويذكر إنشاء الحساب وتعيين الكلمة');
+  ok((await getDocs(collection(c.firestore(), 'orgs/nadi/members'))).size === 2, 'الحساب القديم أُلغي ولم يتكرر العضو');
+});
+// المالك يعيّن كلمة مؤقتة لمدير الجهة الذي نسي كلمته (حل أخير)، ويظهر ذلك في سجل الجهة
+A.click('[data-ouser="nadi.admin"]');
+ok(await until(() => !A.q('#pinModal').hidden && A.ev('pmRows.length') === 1, 15000, 'tp4'), 'المالك عيّن كلمة مؤقتة لمدير الجهة');
+const tp4 = A.ev('pmRows[0].pin'); A.click('#pmDone');
+await env.withSecurityRulesDisabled(async c => {
+  const log = (await getDocs(collection(c.firestore(), 'orgs/nadi/log'))).docs.map(x => x.data());
+  ok(log.some(l => l.kind === 'owner' && l.text.includes('كلمة مرور مؤقتة') && l.text.includes('nadi.admin')), 'إجراء المالك ظاهر في سجل تعديلات الجهة');
+});
+const W2 = page(BASE);
+await sleep(1500);
+W2.type('#loginEmail', 'nadi.admin'); W2.type('#loginPass', 'nadipass123'); W2.click('#loginBtn');
+ok(await until(() => W2.q('#loginResult').textContent.includes('غير صحيحة'), 8000, 'oldadm'), 'كلمة مدير الجهة السابقة توقفت');
+W2.type('#loginPass', tp4); W2.click('#loginBtn');
+ok(await until(() => W2.ev('currentRole') === 'admin' && W2.ev('ORG') === 'nadi', 15000, 'w2'), 'مدير الجهة دخل بالكلمة المؤقتة من المالك');
+const ownerDenied = await A.ev("db.collection('orgs').doc('nadi').collection('recs').get().then(() => 'ok', e => e.code)");
+ok(ownerDenied === 'permission-denied', 'المالك ما زال لا يقرأ بيانات الجهة');
+
 // 9) تعديل الحالة يدويًا من الإدارة (حفظ الفرق فقط) مع سجل التعديلات
 const sid2 = idOf(M, 'سعد');
 M.ev(`state.records['${sid2}:${today}'] = 'excused'; saveState();`);
