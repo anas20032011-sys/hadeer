@@ -5,7 +5,7 @@ import firebase from 'firebase/compat/app';
 import 'firebase/compat/firestore';
 import 'firebase/compat/auth';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDocs, collection, getDoc } from 'firebase/firestore';
+import { doc, setDoc, getDocs, collection, getDoc, deleteDoc } from 'firebase/firestore';
 
 const PROJECT = 'hadeer-attendance';
 // jsdom يعمل في سياق JavaScript مختلف، فنحوّل الكائنات إلى كائنات Node قبل تمريرها لـ Firestore (هذا خاص بالاختبار فقط)
@@ -117,7 +117,9 @@ await env.withSecurityRulesDisabled(async c => {
   ok(sups.docs.every(d => d.data().login && d.data().uid && !('pin' in d.data())), 'لكل مشرف حساب، ولا يُخزَّن أي رمز');
   const acc = await getDocs(collection(db, 'supAccounts'));
   ok(acc.size === 3 && acc.docs.every(d => d.data().org === 'main'), 'ربط حسابات المشرفين بالجهة');
-  ok((await getDocs(collection(db, 'orgs/main/pins'))).size === 0 && (await getDocs(collection(db, 'orgs/main/supPins'))).size === 0, 'لا فهرس رموز ولا رموز مخزنة');
+  ok((await getDocs(collection(db, 'orgs/main/pins'))).size === 0 && (await getDocs(collection(db, 'orgs/main/supPins'))).size === 0, 'لا فهرس رموز عام');
+  const mcodes = await getDocs(collection(db, 'orgs/main/supCodes'));
+  ok(mcodes.size === 3 && mcodes.docs.some(d => d.data().c === '567812') && mcodes.docs.some(d => d.data().c === codeOf('أحمد')), 'الترحيل حفظ رموز المشرفين داخل الجهة');
   const recs = await getDocs(collection(db, 'orgs/main/recs'));
   ok(recs.size === 2, 'ترحيل سجلين');
   const reqs = await getDocs(collection(db, 'orgs/main/reqs'));
@@ -162,7 +164,7 @@ M.type('#loginEmail', 'boss@x.com'); M.type('#loginPass', 'bosspass123'); M.clic
 ok(await until(() => M.ev('currentRole') === 'admin' && M.ev('ORG') === 'main', 15000, 'boss'), 'مدير الجهة دخل جهته');
 await until(() => M.ev('state.supervisors.length') === 3, 10000, 'sups');
 ok(M.ev('state.supervisors.length') === 3, 'لوحة الإدارة حمّلت المشرفين');
-ok(M.ev("Object.keys(state.records).length") >= 3, 'لوحة الإدارة حمّلت السجلات');
+ok(await until(() => M.ev("Object.keys(state.records).length") >= 3, 10000, "recs"), "لوحة الإدارة حمّلت السجلات");
 ok(M.q('.owner-only').style.display === 'none', 'مدير الجهة لا يرى صفحة المنصة');
 const idOf = (W, n) => W.ev(`(state.supervisors.find(s => s.name.startsWith('${n}')) || {}).id`);
 const pick = (W, sel, n) => { W.q(sel).value = idOf(W, n); };
@@ -210,6 +212,17 @@ B.click('#reqSubmitBtn');
 const rr = await until(() => { const t = B.q('#meReqResult').textContent; return t ? t : null; }, 15000, 'req');
 console.log('   ', rr);
 ok(rr && rr.includes('تم إرسال طلبك'), 'إرسال طلب استئذان');
+// المشرف يغيّر رمزه من «سجلي» فتتحدث النسخة المحفوظة عند الإدارة
+B.ev('window.__prompt = "567813"'); B.click('#meChangePinBtn');
+await sleep(2500);
+B.ev('window.__prompt = undefined');
+await env.withSecurityRulesDisabled(async c => {
+  const sidK = (await getDocs(collection(c.firestore(), 'orgs/main/sups'))).docs.find(d => d.data().name === 'خالد').id;
+  ok((await getDoc(doc(c.firestore(), `orgs/main/supCodes/${sidK}`))).data().c === '567813', 'تغيير المشرف رمزه من «سجلي» يحدّث رمزه المحفوظ');
+});
+B.ev('window.__prompt = "567812"'); B.click('#meChangePinBtn');
+await sleep(2500);
+B.ev('window.__prompt = undefined');
 
 // 4) الإدارة توافق
 const pend = await until(() => M.ev("requests.filter(r => r.status === 'pending').length") === 2, 15000, 'reqs');
@@ -249,6 +262,8 @@ await env.withSecurityRulesDisabled(async c => {
   const sidN = (await getDocs(collection(c.firestore(), 'orgs/main/sups'))).docs.find(d => d.data().name === 'فهد');
   const ph = await getDoc(doc(c.firestore(), `orgs/main/supPhones/${sidN.id}`));
   ok(ph.exists() && ph.data().p === '966551234567' && !('phone' in sidN.data()) && !('p' in sidN.data()), 'الرقم محفوظ في مكان خاص لا في قائمة المشرفين العامة');
+  const cd = await getDoc(doc(c.firestore(), `orgs/main/supCodes/${sidN.id}`));
+  ok(cd.exists() && cd.data().c === '246810' && !('pin' in sidN.data()) && !('c' in sidN.data()), 'الرمز محفوظ في مكان خاص لا في قائمة المشرفين العامة');
 });
 await env.withSecurityRulesDisabled(async c => {
   const acc = await getDocs(collection(c.firestore(), 'supAccounts'));
@@ -276,6 +291,14 @@ D.type('#loginEmail', 'mon@x.com'); D.type('#loginPass', 'password123'); D.click
 ok(await until(() => D.ev('currentRole') === 'monitor' && D.ev('ORG') === 'main', 15000, 'mon'), 'مشرف المتابعة دخل عبر الدعوة');
 await until(() => D.ev('state.supervisors.length') === 4, 10000);
 ok(D.ev('state.supervisors.length') === 4, 'مشرف المتابعة يرى المشرفين');
+ok(await until(() => D.ev('codesReady') && D.ev(`supCodes.get('${idOf(M, 'فهد')}')`) === '246810', 10000, 'mon codes'), 'مشرف المتابعة يرى رموز المشرفين');
+D.ev("goTab('qrgeo')"); D.click('#showCodesBtn');
+ok(await until(() => !D.q('#pinModal').hidden && D.ev('pmRows.length') === 4, 8000, 'mon pins'), 'نافذة «رموز المشرفين» تظهر لمشرف المتابعة');
+{ const a = [...D.q('#pmTable').querySelectorAll('a.wa-btn')].find(x => decodeURIComponent(x.getAttribute('href')).includes('246810'));
+  ok(a && a.getAttribute('href').startsWith('https://wa.me/966551234567?text='), 'مشرف المتابعة يرسل الرمز نفسه عبر واتساب إلى رقم المشرف'); }
+D.click('#pmClose');
+ok(D.q('#pinModal').hidden, 'إغلاق نافذة الرموز المحفوظة بلا تنبيه');
+ok(C.ev('supCodes.size') === 0, 'صفحة التحضير العامة لا تحمّل الرموز');
 
 // 8) إنشاء جهة ثانية
 A.ev('goTab("platform")');
@@ -454,15 +477,29 @@ await sleep(1000);
 ok(M.ev(`supPhones.get('${sid2}')`) === '966501112222', 'الرقم غير الصالح لا يُحفظ');
 M.ev('window.__prompt = ""');
 const uidBeforeWa = M.ev(`state.supervisors.find(s => s.id === '${sid2}').uid`);
+ok(await until(() => (M.q('#manageList').textContent || '').includes(saadCode), 8000, 'code row'), 'رمز المشرف المحفوظ يظهر للمدير في القائمة');
+{ const a = M.q(`#manageList a.wa-ic[href*="966501112222"]`); const href = a ? a.getAttribute('href') : '';
+  ok(!M.q(`.wa-send[data-id="${sid2}"]`) && href.startsWith('https://wa.me/966501112222?text=') && decodeURIComponent(href).includes(saadCode), 'زر واتساب في القائمة يرسل رمز المشرف الحالي نفسه'); }
+await sleep(1500);
+ok(M.ev(`state.supervisors.find(s => s.id === '${sid2}').uid`) === uidBeforeWa, 'الإرسال عبر واتساب لا يغيّر الرمز');
+r = await checkin(C, 'سعد', saadCode);
+ok(r && r.includes('ما يفتح'), 'الرمز يبقى يعمل بعد إرساله');
+// مشرف أُضيف قبل حفظ الرموز: يُنشأ له رمز مرة واحدة فقط ثم يثبت
+await env.withSecurityRulesDisabled(async c => { await deleteDoc(doc(c.firestore(), `orgs/main/supCodes/${sid2}`)); });
+ok(await until(() => M.q(`.wa-send[data-id="${sid2}"]`) && (M.q('#manageList').textContent || '').includes('رمزه غير محفوظ'), 8000, 'nocode'), 'المشرف بلا رمز محفوظ يظهر له «رمزه غير محفوظ»');
 M.click(`.wa-send[data-id="${sid2}"]`);
-ok(await until(() => !M.q('#pinModal').hidden && M.ev('pmRows.length') === 1, 20000, 'wa reset'), 'زر واتساب في القائمة يُنشئ رمزًا جديدًا ويُظهره');
+ok(await until(() => !M.q('#pinModal').hidden && M.ev('pmRows.length') === 1, 20000, 'wa reset'), 'المرة الأولى فقط: يُنشأ رمز جديد ويظهر');
 const waCode = M.ev('pmRows[0].pin');
 { const href = M.q('#pmTable a.wa-btn').getAttribute('href');
-    ok(href.startsWith('https://wa.me/966501112222?text=') && decodeURIComponent(href).includes(waCode), 'الزر يفتح محادثة المشرف ومعها الرمز الجديد'); }
+    ok(href.startsWith('https://wa.me/966501112222?text=') && decodeURIComponent(href).includes(waCode), 'الزر يفتح محادثة المشرف ومعها رمزه'); }
 M.click('#pmDone');
 await until(() => C.ev(`(state.supervisors.find(s => s.id === '${sid2}') || {}).uid`) !== uidBeforeWa, 10000, 'uid sync2');
+await env.withSecurityRulesDisabled(async c => {
+  ok((await getDoc(doc(c.firestore(), `orgs/main/supCodes/${sid2}`))).data().c === waCode, 'الرمز الجديد حُفظ');
+});
+ok(await until(() => M.q(`#manageList a.wa-ic[href*="966501112222"]`) && !M.q(`.wa-send[data-id="${sid2}"]`), 8000, 'fixed'), 'بعدها يرسل الزر الرمز المحفوظ دون تغيير');
 r = await checkin(C, 'سعد', saadCode);
-ok(r && r.includes('غير صحيح'), 'الرمز السابق توقف بعد الإرسال عبر واتساب');
+ok(r && r.includes('غير صحيح'), 'الرمز السابق توقف بعد إعادة التعيين الأولى');
 r = await checkin(C, 'سعد', waCode);
 ok(r && r.includes('ما يفتح'), 'الرمز المرسَل عبر واتساب يعمل');
 ok(C.ev(`supPhones.size`) === 0, 'صفحة التحضير العامة لا تحمّل أرقام الجوالات');
@@ -499,6 +536,7 @@ await env.withSecurityRulesDisabled(async c => {
   const acc = await getDoc(doc(c.firestore(), `supAccounts/${uidF}`));
   ok(!sp.exists() && !acc.exists(), 'حذف المشرف حذف اسمه وربط حسابه');
   ok(!(await getDoc(doc(c.firestore(), `orgs/main/supPhones/${sidF}`))).exists(), 'حذف المشرف حذف رقم جواله');
+  ok(!(await getDoc(doc(c.firestore(), `orgs/main/supCodes/${sidF}`))).exists(), 'حذف المشرف حذف رمزه المحفوظ');
 });
 ok(await until(() => C.ev("state.supervisors.length") === 3 && ![...C.q('#checkinSup').options].some(o => o.textContent === 'فهد'), 10000, 'delsync'), 'المشرف المحذوف اختفى من قائمة التحضير');
 await env.withSecurityRulesDisabled(async c => {

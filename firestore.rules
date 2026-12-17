@@ -48,7 +48,7 @@ service cloud.firestore {
     function localDate(o) { let t = localTs(o); return string(t.year()) + '-' + p2(t.month()) + '-' + p2(t.day()); }
 
     // ---------- حسابات المشرفين ----------
-    // لكل مشرف حساب دخول خاص، كلمة مروره رمزه السري (٦ أرقام). الرمز لا يُخزَّن في قاعدة البيانات.
+    // لكل مشرف حساب دخول خاص، كلمة مروره رمزه السري (٦ أرقام)، وتُحفظ نسخة منه في orgs/{org}/supCodes لأعضاء الجهة فقط.
     // supAccounts/{uid} يربط الحساب بجهته ورقم المشرف.
     function supAcc() { return get(/databases/$(database)/documents/supAccounts/$(request.auth.uid)).data; }
     function isAnySup(org) { return signedIn() && exists(/databases/$(database)/documents/supAccounts/$(request.auth.uid)) && supAcc().org == org; }
@@ -293,11 +293,25 @@ service cloud.firestore {
 
       // أرقام جوالات المشرفين (لإرسال الرمز عبر واتساب): خاصة بمدير الجهة، ومنفصلة عن قائمة المشرفين العامة
       match /supPhones/{sid} {
-        allow read, delete: if canAdmin(org);
+        // يقرؤه مدير النظام ومشرف المتابعة ليرسلا الرمز عبر واتساب
+        allow read: if canRead(org);
+        allow delete: if canAdmin(org);
         allow create, update: if canAdmin(org)
           && request.resource.data.keys().hasOnly(['p'])
           && request.resource.data.p is string && request.resource.data.p.matches('^[1-9][0-9]{7,14}$')
           && existsAfter(/databases/$(database)/documents/orgs/$(org)/sups/$(sid));
+      }
+
+      // نسخة مقروءة من رمز كل مشرف، ليبقى رمزه ثابتًا ويُرسل كما هو.
+      // يقرؤها أعضاء الجهة فقط (مدير النظام ومشرف المتابعة)، لا مالك المنصة ولا المشرفون.
+      // يكتبها مدير النظام عند الإضافة أو إعادة التعيين، والمشرف نفسه عند تغيير رمزه من «سجلي».
+      match /supCodes/{sid} {
+        allow read: if isMember(org);
+        allow create, update: if (canAdmin(org) || isSup(org, sid))
+          && request.resource.data.keys().hasOnly(['c'])
+          && request.resource.data.c is string && request.resource.data.c.matches('^[0-9]{6}$')
+          && existsAfter(/databases/$(database)/documents/orgs/$(org)/sups/$(sid));
+        allow delete: if canAdmin(org);
       }
 
       // سجلات الحضور: وثيقة لكل مشرف في كل يوم، معرّفها date_supId

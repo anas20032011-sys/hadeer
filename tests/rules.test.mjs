@@ -294,6 +294,8 @@ await t('owner migration window too long', setDoc(doc(legacy, 'orgs/m0'), { name
 await t('owner create migration org', setDoc(doc(legacy, 'orgs/m'), { name: 'قديمة', active: true, expiresAt: null, s: S(600), createdAt: '2026', migrateUntil: mig }), true);
 await t('owner create mapping (migration)', setDoc(doc(legacy, 'supAccounts/MIG1'), { org: 'm', supId: 'SUPM1aaaa' }), true);
 await t('owner migrate sup', setDoc(doc(legacy, 'orgs/m/sups/SUPM1aaaa'), { name: 'أحمد', createdAt: '2026', login: 'x@x.app', uid: 'MIG1' }), true);
+await t('owner migrate sup code', setDoc(doc(legacy, 'orgs/m/supCodes/SUPM1aaaa'), { c: '482915' }), true);
+await t('owner cannot read migrated code', getDoc(doc(legacy, 'orgs/m/supCodes/SUPM1aaaa')), false);
 await t('owner migrate decided req', (async () => { const r = { supId: 'SUPM1aaaa', supName: 'أحمد', type: 'leave', from: today, to: today, time: '', reason: '', status: 'approved', createdAt: '2026', decidedBy: 'x' }; const b = writeBatch(legacy); b.set(doc(legacy, 'orgs/m/reqs/OLD1'), r); b.set(doc(legacy, 'orgs/m/sups/SUPM1aaaa/reqs/OLD1'), r); await b.commit(); })(), true);
 await t('owner migrate invite monitor', setDoc(doc(legacy, 'invites/oldmon@x.com'), { org: 'm', role: 'monitor', by: 'legacy@x.com' }), true);
 await t('owner window not for other org', getDocs(collection(legacy, 'orgs/a/recs')), false);
@@ -414,8 +416,8 @@ await t('owner second migration window', setDoc(doc(legacy, 'orgs/m2'), { name: 
   await t('admin sets sup phone', setDoc(doc(admin, 'orgs/a/supPhones/SUP1aaaa'), { p: '966512345678' }), true);
   await t('admin reads sup phone', getDoc(doc(admin, 'orgs/a/supPhones/SUP1aaaa')), true);
   await t('admin lists sup phones', getDocs(collection(admin, 'orgs/a/supPhones')), true);
-  await t('monitor reads sup phone', getDoc(doc(mon, 'orgs/a/supPhones/SUP1aaaa')), false);
-  await t('monitor lists sup phones', getDocs(collection(mon, 'orgs/a/supPhones')), false);
+  await t('monitor reads sup phone', getDoc(doc(mon, 'orgs/a/supPhones/SUP1aaaa')), true);
+  await t('monitor lists sup phones', getDocs(collection(mon, 'orgs/a/supPhones')), true);
   await t('monitor sets sup phone', setDoc(doc(mon, 'orgs/a/supPhones/SUP2bbbb'), { p: '966512345678' }), false);
   await t('public reads sup phone', getDoc(doc(pub, 'orgs/a/supPhones/SUP1aaaa')), false);
   await t('supervisor reads own phone', getDoc(doc(sup('S1a'), 'orgs/a/supPhones/SUP1aaaa')), false);
@@ -433,6 +435,40 @@ await t('owner second migration window', setDoc(doc(legacy, 'orgs/m2'), { name: 
   await t('monitor deletes sup phone', deleteDoc(doc(mon, 'orgs/a/supPhones/SUP1aaaa')), false);
   await t('admin deletes sup phone', deleteDoc(doc(admin, 'orgs/a/supPhones/SUP1aaaa')), true);
   await t('public list of sups still works', getDocs(collection(pub, 'orgs/a/sups')), true);
+}
+// رموز المشرفين المحفوظة: يقرؤها مدير الجهة ومشرف المتابعة فقط
+{
+  await t('admin sets sup code', setDoc(doc(admin, 'orgs/a/supCodes/SUP1aaaa'), { c: '482915' }), true);
+  await t('admin reads sup code', getDoc(doc(admin, 'orgs/a/supCodes/SUP1aaaa')), true);
+  await t('admin lists sup codes', getDocs(collection(admin, 'orgs/a/supCodes')), true);
+  await t('monitor reads sup code', getDoc(doc(mon, 'orgs/a/supCodes/SUP1aaaa')), true);
+  await t('monitor lists sup codes', getDocs(collection(mon, 'orgs/a/supCodes')), true);
+  await t('monitor sets sup code', setDoc(doc(mon, 'orgs/a/supCodes/SUP1aaaa'), { c: '111111' }), false);
+  await t('monitor deletes sup code', deleteDoc(doc(mon, 'orgs/a/supCodes/SUP1aaaa')), false);
+  await t('public reads sup code', getDoc(doc(pub, 'orgs/a/supCodes/SUP1aaaa')), false);
+  await t('public lists sup codes', getDocs(collection(pub, 'orgs/a/supCodes')), false);
+  await t('owner reads sup code', getDoc(doc(legacy, 'orgs/a/supCodes/SUP1aaaa')), false);
+  await t('owner lists sup codes', getDocs(collection(legacy, 'orgs/a/supCodes')), false);
+  await t('owner sets sup code', setDoc(doc(legacy, 'orgs/a/supCodes/SUP1aaaa'), { c: '111111' }), false);
+  await t('other org admin reads code', getDoc(doc(adminB, 'orgs/a/supCodes/SUP1aaaa')), false);
+  await t('other org admin sets code', setDoc(doc(adminB, 'orgs/a/supCodes/SUP1aaaa'), { c: '111111' }), false);
+  await t('supervisor reads own code', getDoc(doc(s1a, 'orgs/a/supCodes/SUP1aaaa')), false);
+  await t('supervisor reads other code', getDoc(doc(s2a, 'orgs/a/supCodes/SUP1aaaa')), false);
+  await t('supervisor lists codes', getDocs(collection(s2a, 'orgs/a/supCodes')), false);
+  await t('supervisor updates own code', setDoc(doc(s1a, 'orgs/a/supCodes/SUP1aaaa'), { c: '654321' }), true);
+  await t('supervisor sets other code', setDoc(doc(s2a, 'orgs/a/supCodes/SUP1aaaa'), { c: '111111' }), false);
+  await t('supervisor of other org sets code', setDoc(doc(s1b, 'orgs/a/supCodes/SUP1aaaa'), { c: '111111' }), false);
+  await t('supervisor deletes own code', deleteDoc(doc(s1a, 'orgs/a/supCodes/SUP1aaaa')), false);
+  await t('code for missing sup', setDoc(doc(admin, 'orgs/a/supCodes/NOPEnope'), { c: '482915' }), false);
+  await t('code too short', setDoc(doc(admin, 'orgs/a/supCodes/SUP2bbbb'), { c: '12345' }), false);
+  await t('code not digits', setDoc(doc(admin, 'orgs/a/supCodes/SUP2bbbb'), { c: '12a456' }), false);
+  await t('code as number', setDoc(doc(admin, 'orgs/a/supCodes/SUP2bbbb'), { c: 482915 }), false);
+  await t('code extra key', setDoc(doc(admin, 'orgs/a/supCodes/SUP2bbbb'), { c: '482915', name: 'x' }), false);
+  { const b = writeBatch(admin);
+    b.set(doc(admin, 'orgs/a/sups/NEWsup02'), { name: 'جديد', createdAt: new Date().toISOString() });
+    b.set(doc(admin, 'orgs/a/supCodes/NEWsup02'), { c: '730264' });
+    await t('new sup with code in one batch', b.commit(), true); }
+  await t('admin deletes sup code', deleteDoc(doc(admin, 'orgs/a/supCodes/SUP1aaaa')), true);
 }
 console.log(`passed ${pass}, failed ${fail}`);
 await env.cleanup();

@@ -313,6 +313,7 @@ table.heatmap.pin-table{ min-width:0; }
 .wa-btn{ display:inline-flex; align-items:center; justify-content:center; gap:5px; background:#25D366; color:#fff !important; font-weight:800; font-size:13px; padding:7px 11px; border-radius:999px; text-decoration:none; white-space:nowrap; border:none; cursor:pointer; }
 .wa-btn:hover{ background:#1ebe5b; }
 .icon-btn.wa-ic{ color:#128C4A; }
+.sup-code{ display:inline-block; direction:ltr; font-family:ui-monospace, monospace; font-size:12px; font-weight:700; letter-spacing:1px; background:var(--line-2); color:var(--ink); border-radius:6px; padding:1px 7px; margin-inline-start:8px; }
 .sup-phone{ display:block; direction:ltr; text-align:right; font-size:12px; color:var(--slate); font-weight:600; margin-top:2px; }
 .pin-table td.wa{ text-align:center; width:1%; }
 .shift-sel{ max-width:150px; }
@@ -902,6 +903,12 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
 
   <!-- QR + GEO -->
   <section id="qrgeo">
+    <div class="card">
+      <div class="block-title" style="font-size:13px; font-weight:700; color:var(--ink-soft); margin-bottom:12px;">رموز المشرفين</div>
+      <div class="settings-row" style="margin-bottom:6px;"><button class="primary-btn" id="showCodesBtn" type="button"><svg class="ic sm" aria-hidden="true"><use href="#i-key-round"/></svg>عرض رموز المشرفين</button></div>
+      <div class="note">تظهر لمدير النظام ومشرف المتابعة فقط، ومنها ترسل رمز أي مشرف عبر واتساب. الرمز لا يتغير عند إرساله.</div>
+      <div class="note" id="codesMissing" style="color:var(--late-ink);"></div>
+    </div>
     <div class="card" style="text-align:center;">
       <div id="qrPrintArea">
         <div class="qr-brand"><svg class="logo-mark" role="img" aria-label="شعار حاضر"><use href="#logo-mark"/></svg><svg class="logo-word" role="img" aria-label="حاضر"><use href="#logo-word"/></svg></div>
@@ -1045,7 +1052,7 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
         <button class="btn-ghost" id="importSupBtn" type="button">استيراد من Excel</button>
         <button class="btn-ghost" id="importTplBtn" type="button">تنزيل نموذج الملف</button>
         <input type="file" id="importSupFile" accept=".xlsx,.xls,.csv" hidden>
-        <span class="note" style="margin:0;">الاسم والرمز والجوال مطلوبة. الرمز لا يُحفظ في النظام، ويظهر لك مرة واحدة عند الإضافة أو إعادة التعيين.</span>
+        <span class="note" style="margin:0;">الاسم والرمز والجوال مطلوبة. يُحفظ الرمز داخل جهتك، ويظهر لك ولمشرف المتابعة فقط، ولا يتغير عند إرساله عبر واتساب.</span>
       </div>
       <div id="importResult"></div>
       <div id="manageList"></div>
@@ -1114,7 +1121,7 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
 <div class="modal" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pmTitle" hidden>
   <div class="modal-card">
     <div class="modal-head"><h3 id="pmTitle">رموز المشرفين</h3><button class="icon-btn del-btn" id="pmClose" type="button" aria-label="إغلاق"><svg class="ic sm" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-    <div class="note" id="pmNote" style="margin-top:0;">هذه الرموز لا تُحفظ في النظام ولن تظهر مرة أخرى. سلّم كل مشرف رمزه على انفراد، ويستطيع تغييره من صفحة «سجلي».</div>
+    <div class="note" id="pmNote" style="margin-top:0;">الرموز محفوظة داخل جهتك، ويراها مدير النظام ومشرف المتابعة فقط. سلّم كل مشرف رمزه على انفراد، ويستطيع تغييره من صفحة «سجلي».</div>
     <div class="heatmap-wrap"><table class="heatmap pin-table"><thead><tr><th id="pmH1">المشرف</th><th id="pmH2">الرمز</th><th id="pmH3" hidden>إرسال</th></tr></thead><tbody id="pmTable"></tbody></table></div>
     <div class="modal-actions"><button class="primary-btn" id="pmDownload" type="button">تنزيل ملف Excel</button><button class="btn-ghost" id="pmDone" type="button">تم، حفظتها</button></div>
   </div>
@@ -3522,6 +3529,7 @@ let ORG = null, orgRef = null, orgInfo = null, orgMode = '', orgLoaded = false, 
 let recDocs = new Map(), dayDocs = new Set(), supDocs = new Map(), pubSups = new Map();
 // أرقام جوالات المشرفين: في مجموعة خاصة يقرؤها مدير الجهة فقط (قائمة المشرفين نفسها عامة لصفحة التحضير)
 let supPhones = new Map(), phonesOrg = null, phonesReady = false;
+let supCodes = new Map(), codesReady = false;
 let loadedFrom = null, unsubs = [], rebuildT = null;
 let synced = { recs:{}, days:new Set(), sups:{}, settings:'' };
 
@@ -3671,6 +3679,7 @@ async function doSave(){
       if(o.uid) ops.push(['delete', db.collection('supAccounts').doc(o.uid)]);
       ops.push(['delete', orgRef.collection('sups').doc(id)]);
       ops.push(['delete', orgRef.collection('supPhones').doc(id)]);
+      ops.push(['delete', orgRef.collection('supCodes').doc(id)]);
     }
     for(const x of state.supervisors){
       const o = synced.sups[x.id];
@@ -3730,7 +3739,7 @@ function attachOrg(org, mode){
   if(ORG === org && orgMode === mode) return;
   detachAll();
   if(meReqUnsub){ meReqUnsub(); meReqUnsub = null; }
-  recDocs = new Map(); dayDocs = new Set(); supDocs = new Map(); supPhones = new Map(); phonesOrg = null; phonesReady = false;
+  recDocs = new Map(); dayDocs = new Set(); supDocs = new Map(); supPhones = new Map(); phonesOrg = null; phonesReady = false; supCodes = new Map(); codesReady = false;
   if(ORG !== org) pubSups = new Map();
   requests = []; loadedFrom = null; nPruned = false; nIdent = '__reset__';
   ORG = org || null; orgMode = mode; orgRef = ORG ? db.collection('orgs').doc(ORG) : null; orgInfo = null; orgLoaded = false;
@@ -3746,6 +3755,11 @@ function attachOrg(org, mode){
     const since = addDays(fmtDate(new Date()), -WINDOW_DAYS);
     loadedFrom = since;
     unsubs.push(orgRef.collection('sups').onSnapshot(x => { supDocs = new Map(x.docs.map(d => [d.id, d.data()])); scheduleRender(); }, errH));
+    // رموز المشرفين وأرقامهم: يقرؤها مدير النظام ومشرف المتابعة فقط
+    watchPhones();
+    unsubs.push(orgRef.collection('supCodes').onSnapshot(x => {
+      supCodes = new Map(x.docs.map(d => [d.id, d.data().c])); codesReady = true; refreshCodeViews();
+    }, err => console.error(err)));
     unsubs.push(orgRef.collection('recs').where('date', '>=', since).onSnapshot(x => {
       x.docChanges().forEach(ch => { if(ch.type === 'removed') recDocs.delete(ch.doc.id); else recDocs.set(ch.doc.id, ch.doc.data()); });
       scheduleRender();
@@ -4601,7 +4615,7 @@ function renderManage(){
   const ns = $('#newSupShift'); const nsv = ns.value; ns.innerHTML = shiftOptions(nsv); ns.style.display = Object.keys(state.settings.shifts || {}).length ? '' : 'none';
   const hasShifts = Object.keys(state.settings.shifts || {}).length > 0;
   const admin = currentRole === 'admin';
-  if(admin) watchPhones();
+  watchPhones(); updateCodesMissing();
 
   const list = $('#manageList');
   if(state.supervisors.length === 0){
@@ -4610,10 +4624,10 @@ function renderManage(){
   }
   list.innerHTML = state.supervisors.map(sup => `
     <div class="manage-row">
-      <div class="sup-name"><span class="avatar">${esc(initials(sup.name))}</span><span>${esc(sup.name)}${sup.login ? '' : ' <span class="pin-tag" style="background:var(--late-bg); color:var(--late-ink);">بلا رمز</span>'}${admin ? (supPhones.get(sup.id) ? `<span class="sup-phone">+${esc(supPhones.get(sup.id))}</span>` : (phonesReady ? ' <span class="pin-tag" style="background:var(--late-bg); color:var(--late-ink);">بلا جوال</span>' : '')) : ''}</span></div>
+      <div class="sup-name"><span class="avatar">${esc(initials(sup.name))}</span><span>${esc(sup.name)}${sup.login ? '' : ' <span class="pin-tag" style="background:var(--late-bg); color:var(--late-ink);">بلا رمز</span>'}${admin ? (supPhones.get(sup.id) ? `<span class="sup-phone">+${esc(supPhones.get(sup.id))}</span>` : (phonesReady ? ' <span class="pin-tag" style="background:var(--late-bg); color:var(--late-ink);">بلا جوال</span>' : '')) : ''}${admin && sup.login ? (supCodes.get(sup.id) ? `<span class="sup-code" title="رمز المشرف">${esc(supCodes.get(sup.id))}</span>` : (codesReady ? ' <span class="pin-tag" style="background:var(--late-bg); color:var(--late-ink);">رمزه غير محفوظ</span>' : '')) : ''}</span></div>
       <div class="row-actions">
         ${hasShifts ? `<select class="shift-sel" data-supshift="${esc(sup.id)}" ${admin ? '' : 'disabled'} aria-label="دوام ${esc(sup.name)}">${shiftOptions(sup.shift)}</select>` : ''}
-        ${admin ? `<button class="icon-btn wa-ic wa-send" data-id="${esc(sup.id)}" title="إرسال رمز جديد عبر واتساب" aria-label="إرسال رمز جديد لـ ${esc(sup.name)} عبر واتساب">${ic('message-circle', 'sm')}</button>
+        ${admin ? `${supCodes.get(sup.id) ? `<a class="icon-btn wa-ic" target="_blank" rel="noopener" href="${esc(supWaHref(sup))}" title="إرسال رمزه عبر واتساب" aria-label="إرسال رمز ${esc(sup.name)} عبر واتساب">${ic('message-circle', 'sm')}</a>` : `<button class="icon-btn wa-ic wa-send" data-id="${esc(sup.id)}" title="رمزه غير محفوظ: يُنشأ له رمز مرة واحدة ثم يُرسل" aria-label="إرسال رمز ${esc(sup.name)} عبر واتساب">${ic('message-circle', 'sm')}</button>`}
         <button class="icon-btn phone-btn" data-id="${esc(sup.id)}" title="${supPhones.get(sup.id) ? 'تعديل رقم الجوال' : 'إضافة رقم جوال'}" aria-label="رقم جوال ${esc(sup.name)}">${ic('phone', 'sm')}</button>` : ''}
         <button class="icon-btn edit-btn" data-id="${esc(sup.id)}" title="إعادة تعيين الرمز" aria-label="إعادة تعيين رمز ${esc(sup.name)}">${ic('key-round', 'sm')}</button>
         <button class="icon-btn del-btn" data-id="${esc(sup.id)}" title="حذف" aria-label="حذف ${esc(sup.name)}">${ic('x', 'sm')}</button>
@@ -4693,7 +4707,9 @@ async function createSupervisor(org, name, pin, shift, phone){
   b.set(ref.collection('sups').doc(id), doc);
   b.set(db.collection('supAccounts').doc(acc.uid), { org, supId:id });
   if(phone) b.set(ref.collection('supPhones').doc(id), { p:phone });
+  b.set(ref.collection('supCodes').doc(id), { c:pin });
   await b.commit();
+  supCodes.set(id, pin);
   return id;
 }
 const accErrMsg = e => {
@@ -4707,11 +4723,12 @@ const accErrMsg = e => {
 };
 
 let pmRows = [];
-const PM_DEFAULT = { h1:'المشرف', h2:'الرمز', note:'هذه الرموز لا تُحفظ في النظام ولن تظهر مرة أخرى. سلّم كل مشرف رمزه على انفراد، ويستطيع تغييره من صفحة «سجلي».', file:'رموز-المشرفين' };
+const PM_DEFAULT = { h1:'المشرف', h2:'الرمز', note:'الرموز محفوظة داخل جهتك، ويراها مدير النظام ومشرف المتابعة فقط. سلّم كل مشرف رمزه على انفراد، ويستطيع تغييره من صفحة «سجلي».', file:'رموز-المشرفين' };
 let pmOpt = PM_DEFAULT;
 function showPins(rows, title, opt){
   pmRows = rows.slice();
-  pmOpt = Object.assign({}, PM_DEFAULT, opt || {});
+  // رموز المشرفين محفوظة فلا حاجة للتنبيه عند الإغلاق؛ كلمات المرور تظهر مرة واحدة فقط
+  pmOpt = Object.assign({}, PM_DEFAULT, { ask:!!opt }, opt || {});
   $('#pmTable').closest('table').classList.toggle('pw', !!opt);
   $('#pmH1').textContent = pmOpt.h1; $('#pmH2').textContent = pmOpt.h2; $('#pmNote').textContent = pmOpt.note;
   $('#pmTitle').textContent = title || 'رموز المشرفين';
@@ -4724,11 +4741,12 @@ function showPins(rows, title, opt){
   document.body.style.overflow = 'hidden';
 }
 function closePins(ask){
-  if(ask && pmRows.length && !confirm('هذه البيانات لن تظهر مرة أخرى. تأكدت أنك حفظتها؟')) return;
+  if(ask && pmOpt.ask && pmRows.length && !confirm('هذه البيانات لن تظهر مرة أخرى. تأكدت أنك حفظتها؟')) return;
   $('#pinModal').hidden = true; $('#pmTable').innerHTML = ''; pmRows = [];
   document.body.style.overflow = '';
 }
 $('#pmClose').addEventListener('click', () => closePins(true));
+$('#showCodesBtn').addEventListener('click', showAllCodes);
 $('#pmDone').addEventListener('click', () => closePins(false));
 $('#pmDownload').addEventListener('click', () => {
   const ws = XLSX.utils.aoa_to_sheet([[pmOpt.h1, pmOpt.h2]].concat(pmRows.map(r => [r.name, r.pin])));
@@ -4758,12 +4776,28 @@ function supWaText(name, pin){
     'الرمز خاص بك، فلا تشاركه مع أحد.';
 }
 function waLink(phone, text){ return 'https://wa.me/' + (phone || '') + '?text=' + encodeURIComponent(text); }
+function supWaHref(sup){ return waLink(supPhones.get(sup.id) || '', supWaText(sup.name, supCodes.get(sup.id) || '')); }
+// نافذة «رموز المشرفين» لمدير النظام ومشرف المتابعة: الرمز المحفوظ وزر واتساب لكل مشرف
+function showAllCodes(){
+  if(!codesReady){ showToast('جارٍ تحميل الرموز، حاول بعد لحظة'); return; }
+  const rows = state.supervisors.map(s => supCodes.get(s.id) ? { name:s.name, pin:supCodes.get(s.id), id:s.id, wa:true } : { name:s.name, pin:'غير محفوظ', id:s.id });
+  if(!rows.length){ showToast('لا يوجد مشرفون بعد'); return; }
+  showPins(rows, 'رموز المشرفين');
+}
+function refreshCodeViews(){
+  if(document.querySelector('#manageList')) renderManage(); else updateCodesMissing();
+}
+function updateCodesMissing(){
+  const n = state.supervisors.filter(s => !supCodes.get(s.id)).length;
+  const el = $('#codesMissing');
+  if(el) el.textContent = codesReady && n ? 'مشرفون رموزهم غير محفوظة لأنهم أُضيفوا قبل هذه الميزة (' + n + '). يعيد مدير النظام تعيين رمز كل واحد منهم مرة واحدة من «إدارة المشرفين».' : '';
+}
 function watchPhones(){
-  if(orgMode !== 'staff' || !orgRef || currentRole !== 'admin' || phonesOrg === ORG) return;
+  if(orgMode !== 'staff' || !orgRef || phonesOrg === ORG) return;
   phonesOrg = ORG;
   unsubs.push(orgRef.collection('supPhones').onSnapshot(x => {
     supPhones = new Map(x.docs.map(d => [d.id, d.data().p])); phonesReady = true;
-    if(document.querySelector('#manageList')) renderManage();
+    refreshCodeViews();
   }, err => { console.error(err); phonesOrg = null; }));
 }
 async function resetSupPin(sup, pin){
@@ -4772,7 +4806,9 @@ async function resetSupPin(sup, pin){
   b.set(orgRef.collection('sups').doc(sup.id), { login:acc.login, uid:acc.uid }, { merge:true });
   b.set(db.collection('supAccounts').doc(acc.uid), { org:ORG, supId:sup.id });
   if(sup.uid) b.delete(db.collection('supAccounts').doc(sup.uid));
+  b.set(orgRef.collection('supCodes').doc(sup.id), { c:pin });
   await b.commit();
+  supCodes.set(sup.id, pin);
   logEdit('sup', sup.id, '', 'أعاد تعيين رمز ' + sup.name);
 }
 
@@ -4840,11 +4876,12 @@ $('#manageList').addEventListener('click', async e => {
     }catch(err){ console.error(err); showToast(accErrMsg(err)); }
     finally{ editBtn.disabled = false; }
   }
-  // الرموز لا تُحفظ، فإرسال الرمز يعني إنشاء رمز جديد ثم فتح واتساب من نافذة الرموز
+  // المشرف الذي أُضيف قبل حفظ الرموز: يُنشأ له رمز مرة واحدة فيُحفظ، وبعدها يُرسل رمزه نفسه دائمًا
   if(waBtn){
     const sup = state.supervisors.find(s => s.id === waBtn.dataset.id);
     if(!sup) return;
-    if(!confirm('الرموز لا تُحفظ في النظام، لذلك سيُنشأ رمز جديد لـ ' + sup.name + ' ويتوقف رمزه القديم، ثم ترسله له عبر واتساب. متابعة؟')) return;
+    if(supCodes.get(sup.id)){ window.open(supWaHref(sup), '_blank', 'noopener'); return; }
+    if(!confirm('رمز ' + sup.name + ' الحالي غير محفوظ لأنه أُضيف قبل ميزة حفظ الرموز. سيُنشأ له رمز جديد مرة واحدة فقط ويتوقف رمزه القديم، وبعدها يبقى رمزه ثابتًا ويُرسل كما هو. متابعة؟')) return;
     const pin = randomPin();
     waBtn.disabled = true;
     try{
@@ -5438,7 +5475,13 @@ $('#meChangePinBtn').addEventListener('click', async () => {
   const p2 = prompt('أعد كتابة الرمز الجديد للتأكيد:');
   if(p2 === null) return;
   if(p2.trim() !== pin){ showToast('الرمزان غير متطابقين'); return; }
-  try{ await supAuth.currentUser.updatePassword(pin); showToast('تم تغيير رمزك، استخدمه من الآن'); }
+  try{
+    await supAuth.currentUser.updatePassword(pin);
+    // نسخة الرمز التي يراها مدير النظام ومشرف المتابعة
+    let saved = true;
+    try{ await supDb.collection('orgs').doc(ORG).collection('supCodes').doc(meSup).set({ c:pin }); }catch(err){ console.error(err); saved = false; }
+    showToast(saved ? 'تم تغيير رمزك، استخدمه من الآن' : 'تم تغيير رمزك، لكن تعذّر تحديثه عند الإدارة. أخبر مدير النظام برمزك الجديد');
+  }
   catch(e){ showToast(e && e.code === 'auth/requires-recent-login' ? 'اخرج وادخل من جديد ثم غيّر الرمز' : 'تعذّر تغيير الرمز'); }
   bumpMeTimer();
 });
@@ -5744,6 +5787,7 @@ $('#migBtn').addEventListener('click', async () => {
       const acc = await createSupAccount(nid, pin);
       ops.push(['set', ref.collection('sups').doc(nid), { name:nm, createdAt:new Date().toISOString(), login:acc.login, uid:acc.uid }]);
       ops.push(['set', db.collection('supAccounts').doc(acc.uid), { org:slug, supId:nid }]);
+      ops.push(['set', ref.collection('supCodes').doc(nid), { c:pin }]);
       codes.push({ name:nm, pin, kept:keep });
       if(!keep) warn.push(nm);
     }
