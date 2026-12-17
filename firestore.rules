@@ -108,6 +108,8 @@ service cloud.firestore {
     match /invites/{email} {
       allow get: if signedIn() && (isOwner() || (request.auth.token.email != null && request.auth.token.email.lower() == email));
       allow create, update: if signedIn()
+        // تعديل دعوة قائمة يبقى داخل جهتها: لا يستطيع مدير جهة أن يحوّل دعوة جهة أخرى إلى جهته
+        && (resource == null || canAdmin(resource.data.org) || isOwner())
         && request.resource.data.keys().hasOnly(['org', 'role', 'by'])
         && request.resource.data.role in ['admin', 'monitor']
         && (canAdmin(request.resource.data.org)
@@ -209,7 +211,15 @@ service cloud.firestore {
           && s.grace is int && s.grace >= 0 && s.grace <= 600
           && s.tz is int && s.tz >= -720 && s.tz <= 840
           && s.workDays is list && s.workDays.size() <= 7
-          && (!('shifts' in s) || (s.shifts is map && s.shifts.size() <= 10));
+          && (!('shifts' in s) || (s.shifts is map && s.shifts.size() <= 10))
+          && (!('geo' in s) || validGeo(s.geo));
+      }
+      // تقييد الموقع: أرقام وقيمة منطقية فقط (تُعرض في لوحة الإدارة)
+      function geoNum(g, k) { return !(k in g) || g[k] == null || g[k] is number || (g[k] is string && g[k].matches('^-?[0-9]{1,4}([.][0-9]{1,12})?$')); }
+      function validGeo(g) {
+        return g is map && g.size() <= 8
+          && (!('enabled' in g) || g.enabled is bool)
+          && geoNum(g, 'lat') && geoNum(g, 'lng') && geoNum(g, 'radius');
       }
 
       // أعضاء الإدارة: مدير النظام ومشرف المتابعة
@@ -222,7 +232,9 @@ service cloud.firestore {
           || (u == uid() && validMember()
               && request.auth.token.email != null
               && get(/databases/$(database)/documents/invites/$(request.auth.token.email.lower())).data.org == org
-              && get(/databases/$(database)/documents/invites/$(request.auth.token.email.lower())).data.role == request.resource.data.role));
+              && get(/databases/$(database)/documents/invites/$(request.auth.token.email.lower())).data.role == request.resource.data.role
+              // الدعوة تُستهلك عند قبولها (تُحذف في الدفعة نفسها)، فلا يعود بها عضو أُزيل
+              && !existsAfter(/databases/$(database)/documents/invites/$(request.auth.token.email.lower()))));
         allow update: if (canAdmin(org) && validMember() && u != uid())
           // صاحب الحساب يؤكد أنه غيّر كلمة المرور المؤقتة
           || (u == uid() && isMember(org)
@@ -247,7 +259,7 @@ service cloud.firestore {
       // المشرفون: الأسماء عامة لقائمة صفحة التحضير، ولا تحتوي أسرارًا (الرمز كلمة مرور حساب المشرف)
       match /sups/{sid} {
         allow read: if true;
-        allow create, update: if canAdmin(org) && validSup();
+        allow create, update: if canAdmin(org) && validSup() && sid.matches('^[A-Za-z0-9_-]{1,40}$');
         allow delete: if canAdmin(org);
         function validSup() {
           let d = request.resource.data;
@@ -271,10 +283,11 @@ service cloud.firestore {
         // نسخة المشرف من طلباته (يراها بعد دخوله برمزه)
         match /reqs/{rid} {
           allow read: if canRead(org) || isSup(org, sid);
-          allow create: if canWrite(org)
+          allow create: if (canWrite(org) && staffReqOk())
             || (orgLive(org) && isSup(org, sid) && validNewReq(request.resource.data, sid)
                 && existsAfter(/databases/$(database)/documents/orgs/$(org)/reqs/$(rid)));
-          allow update, delete: if canWrite(org);
+          allow update: if canWrite(org) && staffReqOk();
+          allow delete: if canWrite(org);
         }
       }
 
@@ -356,10 +369,19 @@ service cloud.firestore {
       // طلبات الإجازة والاستئذان (نسخة الإدارة)
       match /reqs/{rid} {
         allow read: if canRead(org);
-        allow create: if canWrite(org)
+        allow create: if (canWrite(org) && staffReqOk())
           || (orgLive(org) && isSup(org, request.resource.data.supId) && validNewReq(request.resource.data, request.resource.data.supId)
               && existsAfter(/databases/$(database)/documents/orgs/$(org)/sups/$(request.resource.data.supId)/reqs/$(rid)));
-        allow update, delete: if canWrite(org);
+        allow update: if canWrite(org) && staffReqOk();
+        allow delete: if canWrite(org);
+      }
+
+      // حالة الطلب تُعرض في صفحات الإدارة والمشرف، فلا تُقبل إلا قيمها المعروفة
+      function staffReqOk() {
+        let d = request.resource.data;
+        return (!('status' in d) || d.status in ['pending', 'approved', 'rejected'])
+          && (!('type' in d) || d.type in ['leave', 'permission'])
+          && (!('supName' in d) || okName(d.supName));
       }
 
       function validNewReq(d, sid) {

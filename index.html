@@ -19,10 +19,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="حاضر">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.13.1/firebase-app-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.13.1/firebase-firestore-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.13.1/firebase-auth-compat.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="vendor/firebase-10.13.1/firebase-app-compat.js"></script>
+<script src="vendor/firebase-10.13.1/firebase-firestore-compat.js"></script>
+<script src="vendor/firebase-10.13.1/firebase-auth-compat.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>/* الخط: تجوال (Tajawal) — رخصة SIL OFL 1.1 (brand/fonts) */
 @font-face{font-family:'Tajawal';src:url(brand/fonts/tajawal-arabic-400-normal.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
 @font-face{font-family:'Tajawal';src:url(brand/fonts/tajawal-arabic-500-normal.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
@@ -4106,21 +4106,21 @@ function renderDaily(){
     const row = document.createElement('div');
     row.className = 'sup-row';
     row.innerHTML = `
-      <div class="sup-name"><span class="avatar">${initials(sup.name)}</span>${sup.name}
+      <div class="sup-name"><span class="avatar">${esc(initials(sup.name))}</span>${esc(sup.name)}
         ${sc.shiftName ? `<span class="pin-tag" style="font-weight:500;">${esc(sc.shiftName)}</span>` : ''}
-        ${timeTag ? `<span class="pin-tag" style="font-weight:500;">دخول ${timeTag}</span>` : ''}
-        ${outTag ? `<span class="pin-tag" style="font-weight:500;">خروج ${outTag}</span>` : ''}
+        ${timeTag ? `<span class="pin-tag" style="font-weight:500;">دخول ${esc(timeTag)}</span>` : ''}
+        ${outTag ? `<span class="pin-tag" style="font-weight:500;">خروج ${esc(outTag)}</span>` : ''}
         ${state.records[key + ':perm'] ? `<span class="pin-tag" style="font-weight:500; background:var(--permit-bg); color:var(--permit-ink);">استئذان معتمد ${timeAr(state.records[key + ':perm'])}</span>` : ''}
       
         ${state.records[key + ':edit'] ? `<span class="pin-tag" title="${esc(editInfo(state.records[key + ':edit']))}" style="background:var(--late-bg); color:var(--late-ink);">معدَّل</span>` : ''}
-        <button class="icon-btn edit-btn" data-edittime="${sup.id}" title="تعديل وقت الدخول والخروج" aria-label="تعديل وقت ${esc(sup.name)}">${ic('clock', 'sm')}</button>
+        <button class="icon-btn edit-btn" data-edittime="${esc(sup.id)}" title="تعديل وقت الدخول والخروج" aria-label="تعديل وقت ${esc(sup.name)}">${ic('clock', 'sm')}</button>
       </div>
       <div class="status-btns">
         ${['present','absent','late','excused','earlyLeave','excusedAbsent'].map(s => `
-          <button data-status="${s}" data-sup="${sup.id}" class="${current===s ? 'sel-'+s : ''}">${statusLabel[s]}</button>
+          <button data-status="${s}" data-sup="${esc(sup.id)}" class="${current===s ? 'sel-'+s : ''}">${statusLabel[s]}</button>
         `).join('')}
-        ${current ? `<button data-del="${sup.id}" class="icon-btn del-btn" style="width:auto; padding:7px 12px;" title="حذف التحضير">حذف</button>` : ''}
-        ${leftEarly ? `<button data-earlyleave="${sup.id}" class="icon-btn" style="width:auto; padding:7px 12px; background:var(--permit-bg); color:var(--permit-ink);" title="غادر قبل الوقت المعتمد">غادر مبكرًا — وضع مستأذن</button>` : ''}
+        ${current ? `<button data-del="${esc(sup.id)}" class="icon-btn del-btn" style="width:auto; padding:7px 12px;" title="حذف التحضير">حذف</button>` : ''}
+        ${leftEarly ? `<button data-earlyleave="${esc(sup.id)}" class="icon-btn" style="width:auto; padding:7px 12px; background:var(--permit-bg); color:var(--permit-ink);" title="غادر قبل الوقت المعتمد">غادر مبكرًا — وضع مستأذن</button>` : ''}
       </div>
     `;
     list.appendChild(row);
@@ -4349,7 +4349,7 @@ function renderMonthly(){
       const dow = new Date(dateStr + 'T00:00:00').getDay();
       const weekend = !workDays.includes(dow) ? 'weekend' : '';
       if(status) totals[status] = (totals[status]||0) + 1;
-      rows += `<td><span class="cell ${status||''} ${weekend}" title="${sup.name} - ${hijriFull(new Date(dateStr + 'T00:00:00'))}${status ? ' - '+statusLabel[status] : ''}" data-sup="${sup.id}" data-date="${dateStr}"></span></td>`;
+      rows += `<td><span class="cell ${status||''} ${weekend}" title="${esc(sup.name)} - ${hijriFull(new Date(dateStr + 'T00:00:00'))}${status ? ' - '+statusLabel[status] : ''}" data-sup="${esc(sup.id)}" data-date="${dateStr}"></span></td>`;
     });
     rows += '</tr>';
   });
@@ -4397,7 +4397,7 @@ $('#printPdfBtn').addEventListener('click', async () => {
   const name = $('#periodName').value.trim() || 'تقرير تحضير المشرفين';
   $('#printHeader').innerHTML =
     `<div class="pbrand"><svg class="logo-mark" role="img" aria-label="شعار حاضر"><use href="#logo-mark"/></svg><svg class="logo-word" role="img" aria-label="حاضر"><use href="#logo-word"/></svg><span>منصة تحضير ومتابعة المشرفين</span></div>` +
-    `<div class="ptitle">${name}</div>` +
+    `<div class="ptitle">${esc(name)}</div>` +
     `<div class="prange">من ${hijriFull(startG)} إلى ${hijriFull(endG)}</div>`;
   window.print();
 });
@@ -5142,7 +5142,7 @@ function renderRequestsAdmin(){
   hBox.innerHTML = done.length ? done.map(r => `
     <div class="req-card">
       <div class="toolbar" style="margin-bottom:4px;">
-        <div class="sup-name">${esc(r.supName || '')} <span class="req-badge type">${REQ_TYPE[r.type] || ''}</span> <span class="req-badge ${r.status}">${REQ_STATUS[r.status]}</span></div>
+        <div class="sup-name">${esc(r.supName || '')} <span class="req-badge type">${REQ_TYPE[r.type] || ''}</span> <span class="req-badge ${esc(r.status || '')}">${REQ_STATUS[r.status]}</span></div>
       </div>
       <div>${reqWhen(r)}</div>
       <div class="req-meta">بواسطة ${esc(r.decidedBy || '')}${r.note ? ' — ' + esc(r.note) : ''}</div>
@@ -5253,7 +5253,7 @@ function renderMe(){
       rows = `<div class="day-row">
         <span>${hLabel(d, true)}</span>
         <span class="st"><i class="dot" style="background:${color}"></i>${st ? statusLabel[st] : 'لم يُسجّل'}</span>
-        <span class="req-meta" style="margin:0;">${tin ? 'دخول ' + tin : ''}${tout ? ' · خروج ' + tout : ''}</span>
+        <span class="req-meta" style="margin:0;">${tin ? 'دخول ' + esc(tin) : ''}${tout ? ' · خروج ' + esc(tout) : ''}</span>
       </div>` + rows;
     }
   });
@@ -5279,7 +5279,7 @@ function renderMeRequests(failed){
   box.innerHTML = mine.length ? mine.map(r => `
     <div class="req-card">
       <div class="toolbar" style="margin-bottom:4px;">
-        <div class="sup-name"><span class="req-badge type">${REQ_TYPE[r.type] || ''}</span> <span class="req-badge ${r.status}">${REQ_STATUS[r.status]}</span></div>
+        <div class="sup-name"><span class="req-badge type">${REQ_TYPE[r.type] || ''}</span> <span class="req-badge ${esc(r.status || '')}">${REQ_STATUS[r.status]}</span></div>
       </div>
       <div>${reqWhen(r)}</div>
       ${r.reason ? `<div class="req-meta">السبب: ${esc(r.reason)}</div>` : ''}
@@ -5856,7 +5856,7 @@ function renderDashboard(){
   const rl = repeatLateThisMonth();
   if(rl.length) alerts.push(alertRow('absent', 'triangle-alert', 'تأخر متكرر هذا الشهر الهجري', rl.map(r => esc(r.sup.name) + ' (' + r.c.late + ')').join('، '), 'stats'));
   const g = state.settings.geo || {};
-  alerts.push(g.enabled ? alertRow('present', 'map-pin', 'تقييد الموقع مفعّل', 'النطاق المسموح ' + (g.radius || 150) + ' متر', 'qrgeo')
+  alerts.push(g.enabled ? alertRow('present', 'map-pin', 'تقييد الموقع مفعّل', 'النطاق المسموح ' + (Math.round(Number(g.radius)) || 150) + ' متر', 'qrgeo')
                         : alertRow('neutral', 'map-pin', 'تقييد الموقع غير مفعّل', 'يمكن لأي مشرف التسجيل من أي مكان', 'qrgeo'));
   if(!isOff){
     alerts.push(state.records[today + ':autoClosed'] ? alertRow('present', 'badge-check', 'تم إغلاق اليوم', 'سُجّل الغياب والخروج التلقائي')

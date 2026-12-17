@@ -361,6 +361,54 @@ await t('owner second migration window', setDoc(doc(legacy, 'orgs/m2'), { name: 
   await t('owner still no data', getDocs(collection(legacy, 'orgs/a/recs')), false);
   await t('admin remove username account', (async () => { const b = writeBatch(admin); b.delete(doc(admin, 'orgs/a/members/UA5')); b.delete(doc(admin, 'users/UA5')); b.delete(doc(admin, 'logins/ahmad')); await b.commit(); })(), true);
   await t('admin of other org delete login', deleteDoc(doc(env.authenticatedContext('adminB', {}).firestore(), 'logins/boss')), false); }
+
+// ---------- فحص الأمان (ديسمبر ٢٠٢٦) ----------
+{
+  // ١) حقن نص في نطاق تقييد الموقع يصل لوحة المدير
+  await t('mon geo radius html', updateDoc(doc(mon, 'orgs/a'), { 's.geo': { enabled: true, radius: '<img src=x onerror=alert(1)>' } }), false);
+  await t('mon geo lat html', updateDoc(doc(mon, 'orgs/a'), { 's.geo': { enabled: true, lat: '"><b>', lng: 1, radius: 100 } }), false);
+  await t('mon geo enabled string', updateDoc(doc(mon, 'orgs/a'), { 's.geo': { enabled: 'yes', radius: 100 } }), false);
+  await t('mon geo numbers ok', updateDoc(doc(mon, 'orgs/a'), { 's.geo': { enabled: true, lat: 24.7136, lng: 46.6753, radius: 200 } }), true);
+  await t('mon geo numeric strings ok', updateDoc(doc(mon, 'orgs/a'), { 's.geo': { enabled: false, lat: '24.7', lng: '46.6', radius: '150' } }), true);
+  await t('mon geo nulls ok', updateDoc(doc(mon, 'orgs/a'), { 's.geo': { enabled: false, lat: null, lng: null, radius: 150 } }), true);
+  await t('admin settings bad geo', updateDoc(doc(admin, 'orgs/a'), { 's.geo': { enabled: true, radius: '1<script>' } }), false);
+  // ٢) حالة الطلب تُعرض داخل وسم HTML
+  await env.withSecurityRulesDisabled(async c => {
+    const r = { supId: 'SUP1aaaa', supName: 'أحمد', type: 'leave', from: today, to: today, time: '', reason: '', status: 'pending', createdAt: '2026' };
+    await setDoc(doc(c.firestore(), 'orgs/a/reqs/SEC1'), r); await setDoc(doc(c.firestore(), 'orgs/a/sups/SUP1aaaa/reqs/SEC1'), r);
+  });
+  await t('mon req status html', updateDoc(doc(mon, 'orgs/a/reqs/SEC1'), { status: 'x"><img src=x onerror=alert(1)>' }), false);
+  await t('mon sup copy status html', setDoc(doc(mon, 'orgs/a/sups/SUP1aaaa/reqs/SEC1'), { status: 'x"><b>' }, { merge: true }), false);
+  await t('mon req new html status', setDoc(doc(mon, 'orgs/a/reqs/SEC2'), { supId: 'SUP1aaaa', status: '<b>', type: 'leave' }), false);
+  await t('mon req bad type', updateDoc(doc(mon, 'orgs/a/reqs/SEC1'), { type: '<b>' }), false);
+  await t('mon req bad supName', updateDoc(doc(mon, 'orgs/a/reqs/SEC1'), { supName: '<b>' }), false);
+  await t('mon approve req', updateDoc(doc(mon, 'orgs/a/reqs/SEC1'), { status: 'approved', decidedBy: 'm@a.com', decidedAt: '2026', note: '' }), true);
+  await t('mon approve sup copy', setDoc(doc(mon, 'orgs/a/sups/SUP1aaaa/reqs/SEC1'), { status: 'approved', decidedBy: 'm@a.com', decidedAt: '2026', note: '' }, { merge: true }), true);
+  await t('mon reject req', updateDoc(doc(mon, 'orgs/a/reqs/SEC1'), { status: 'rejected' }), true);
+  await t('mon delete req', deleteDoc(doc(mon, 'orgs/a/reqs/SEC1')), true);
+  // ٣) معرّف المشرف يدخل في خصائص HTML
+  await t('admin sup id with quote', setDoc(doc(admin, 'orgs/a/sups/x"><b>'), { name: 'سعد' }), false);
+  await t('admin sup normal id', setDoc(doc(admin, 'orgs/a/sups/SECsup0001'), { name: 'سعد' }), true);
+  // ٤) دعوة جهة أخرى لا تُحوَّل
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'invites/target@x.com'), { org: 'a', role: 'admin', by: 'a@a.com' }));
+  await t('other org admin hijacks invite', setDoc(doc(adminB, 'invites/target@x.com'), { org: 'b', role: 'admin', by: 'b@b.com' }), false);
+  await t('own org admin edits invite', setDoc(doc(admin, 'invites/target@x.com'), { org: 'a', role: 'monitor', by: 'a@a.com' }), true);
+  await t('other org admin new invite', setDoc(doc(adminB, 'invites/fresh@x.com'), { org: 'b', role: 'monitor', by: 'b@b.com' }), true);
+  // ٥) الدعوة تُستهلك عند قبولها: لا يعود بها عضو أُزيل
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'invites/back@x.com'), { org: 'a', role: 'admin', by: 'a@a.com' }));
+  const back = env.authenticatedContext('BACK', { email: 'back@x.com' }).firestore();
+  { const b = writeBatch(back);
+    b.set(doc(back, 'orgs/a/members/BACK'), { role: 'admin', email: 'back@x.com' });
+    b.set(doc(back, 'users/BACK'), { org: 'a', role: 'admin', email: 'back@x.com' });
+    await t('accept invite but keep it', b.commit(), false); }
+  { const b = writeBatch(back);
+    b.set(doc(back, 'orgs/a/members/BACK'), { role: 'admin', email: 'back@x.com' });
+    b.set(doc(back, 'users/BACK'), { org: 'a', role: 'admin', email: 'back@x.com' });
+    b.delete(doc(back, 'invites/back@x.com'));
+    await t('accept invite and consume it', b.commit(), true); }
+  await t('admin removes member', deleteDoc(doc(admin, 'orgs/a/members/BACK')), true);
+  await t('removed member rejoins', setDoc(doc(back, 'orgs/a/members/BACK'), { role: 'admin', email: 'back@x.com' }), false);
+}
 console.log(`passed ${pass}, failed ${fail}`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);
