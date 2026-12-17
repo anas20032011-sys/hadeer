@@ -412,6 +412,10 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
 .day-chip.on{ background:var(--g100); color:var(--brand-text); border-color:var(--g500); }
 .add-row{ display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap; }
 .add-row input{ flex:1; min-width:130px; }
+.add-row .pin-field{ display:flex; gap:6px; flex:1; min-width:170px; max-width:230px; }
+.add-row .pin-field input{ min-width:0; }
+.add-row .gen-btn{ height:44px; padding:0 12px; background:var(--field); color:var(--brand-text); border:1.5px solid var(--line); box-shadow:none; font-weight:800; }
+.add-row .gen-btn:hover{ filter:none; border-color:var(--g500); background:var(--g50); }
 .manage-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 4px; border-bottom:1px solid var(--line-2); flex-wrap:wrap; }
 .manage-row:last-child{ border-bottom:none; }
 .row-actions{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
@@ -1032,8 +1036,8 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
       </div>
       <div class="add-row">
         <input type="text" id="newSupName" placeholder="اسم المشرف الجديد">
-        <input type="text" id="newSupPin" placeholder="رمز من ٦ أرقام (اختياري)" maxlength="6" inputmode="numeric" style="max-width:170px;">
-        <input type="text" id="newSupPhone" placeholder="جوال واتساب (اختياري)" inputmode="tel" autocomplete="off" style="max-width:190px;" title="مع رمز الدولة، أو رقم سعودي يبدأ بـ 05">
+        <span class="pin-field"><input type="text" id="newSupPin" placeholder="الرمز (٦ أرقام)" maxlength="6" inputmode="numeric" required aria-required="true"><button type="button" class="gen-btn" id="genPinBtn" title="توليد رمز عشوائي">توليد</button></span>
+        <input type="text" id="newSupPhone" placeholder="جوال واتساب" inputmode="tel" autocomplete="off" required aria-required="true" style="max-width:190px;" title="مع رمز الدولة، أو رقم سعودي يبدأ بـ 05">
         <select id="newSupShift" class="shift-sel" aria-label="الدوام"></select>
         <button id="addSupBtn">إضافة</button>
       </div>
@@ -1041,7 +1045,7 @@ table.heatmap th{ font-size:10.5px; color:var(--slate); font-weight:800; padding
         <button class="btn-ghost" id="importSupBtn" type="button">استيراد من Excel</button>
         <button class="btn-ghost" id="importTplBtn" type="button">تنزيل نموذج الملف</button>
         <input type="file" id="importSupFile" accept=".xlsx,.xls,.csv" hidden>
-        <span class="note" style="margin:0;">الرمز لا يُحفظ في النظام، ويظهر لك مرة واحدة عند الإضافة أو إعادة التعيين.</span>
+        <span class="note" style="margin:0;">الاسم والرمز والجوال مطلوبة. الرمز لا يُحفظ في النظام، ويظهر لك مرة واحدة عند الإضافة أو إعادة التعيين.</span>
       </div>
       <div id="importResult"></div>
       <div id="manageList"></div>
@@ -3517,7 +3521,7 @@ const addDays = (dateStr, n) => { const d = new Date(dateStr + 'T00:00:00'); d.s
 let ORG = null, orgRef = null, orgInfo = null, orgMode = '', orgLoaded = false, defaultOrg = null;
 let recDocs = new Map(), dayDocs = new Set(), supDocs = new Map(), pubSups = new Map();
 // أرقام جوالات المشرفين: في مجموعة خاصة يقرؤها مدير الجهة فقط (قائمة المشرفين نفسها عامة لصفحة التحضير)
-let supPhones = new Map(), phonesOrg = null;
+let supPhones = new Map(), phonesOrg = null, phonesReady = false;
 let loadedFrom = null, unsubs = [], rebuildT = null;
 let synced = { recs:{}, days:new Set(), sups:{}, settings:'' };
 
@@ -3726,7 +3730,7 @@ function attachOrg(org, mode){
   if(ORG === org && orgMode === mode) return;
   detachAll();
   if(meReqUnsub){ meReqUnsub(); meReqUnsub = null; }
-  recDocs = new Map(); dayDocs = new Set(); supDocs = new Map(); supPhones = new Map(); phonesOrg = null;
+  recDocs = new Map(); dayDocs = new Set(); supDocs = new Map(); supPhones = new Map(); phonesOrg = null; phonesReady = false;
   if(ORG !== org) pubSups = new Map();
   requests = []; loadedFrom = null; nPruned = false; nIdent = '__reset__';
   ORG = org || null; orgMode = mode; orgRef = ORG ? db.collection('orgs').doc(ORG) : null; orgInfo = null; orgLoaded = false;
@@ -4606,7 +4610,7 @@ function renderManage(){
   }
   list.innerHTML = state.supervisors.map(sup => `
     <div class="manage-row">
-      <div class="sup-name"><span class="avatar">${esc(initials(sup.name))}</span><span>${esc(sup.name)}${sup.login ? '' : ' <span class="pin-tag" style="background:var(--late-bg); color:var(--late-ink);">بلا رمز</span>'}${admin && supPhones.get(sup.id) ? `<span class="sup-phone">+${esc(supPhones.get(sup.id))}</span>` : ''}</span></div>
+      <div class="sup-name"><span class="avatar">${esc(initials(sup.name))}</span><span>${esc(sup.name)}${sup.login ? '' : ' <span class="pin-tag" style="background:var(--late-bg); color:var(--late-ink);">بلا رمز</span>'}${admin ? (supPhones.get(sup.id) ? `<span class="sup-phone">+${esc(supPhones.get(sup.id))}</span>` : (phonesReady ? ' <span class="pin-tag" style="background:var(--late-bg); color:var(--late-ink);">بلا جوال</span>' : '')) : ''}</span></div>
       <div class="row-actions">
         ${hasShifts ? `<select class="shift-sel" data-supshift="${esc(sup.id)}" ${admin ? '' : 'disabled'} aria-label="دوام ${esc(sup.name)}">${shiftOptions(sup.shift)}</select>` : ''}
         ${admin ? `<button class="icon-btn wa-ic wa-send" data-id="${esc(sup.id)}" title="إرسال رمز جديد عبر واتساب" aria-label="إرسال رمز جديد لـ ${esc(sup.name)} عبر واتساب">${ic('message-circle', 'sm')}</button>
@@ -4653,8 +4657,10 @@ $('#saveSettingsBtn').addEventListener('click', () => {
 });
 
 $('#addSupBtn').addEventListener('click', addSupervisor);
+$('#genPinBtn').addEventListener('click', () => { $('#newSupPin').value = randomPin(); $('#newSupPhone').focus(); });
 $('#newSupName').addEventListener('keydown', e => { if(e.key === 'Enter') $('#newSupPin').focus(); });
-$('#newSupPin').addEventListener('keydown', e => { if(e.key === 'Enter') addSupervisor(); });
+$('#newSupPin').addEventListener('keydown', e => { if(e.key === 'Enter') $('#newSupPhone').focus(); });
+$('#newSupPhone').addEventListener('keydown', e => { if(e.key === 'Enter') addSupervisor(); });
 
 // ---------- حسابات المشرفين: الرمز كلمة مرور حساب خاص، ولا يُخزَّن في قاعدة البيانات ----------
 function secondaryAuth(){
@@ -4756,7 +4762,7 @@ function watchPhones(){
   if(orgMode !== 'staff' || !orgRef || currentRole !== 'admin' || phonesOrg === ORG) return;
   phonesOrg = ORG;
   unsubs.push(orgRef.collection('supPhones').onSnapshot(x => {
-    supPhones = new Map(x.docs.map(d => [d.id, d.data().p]));
+    supPhones = new Map(x.docs.map(d => [d.id, d.data().p])); phonesReady = true;
     if(document.querySelector('#manageList')) renderManage();
   }, err => { console.error(err); phonesOrg = null; }));
 }
@@ -4776,11 +4782,11 @@ async function addSupervisor(){
   let pin = $('#newSupPin').value.trim();
   const shift = $('#newSupShift').value || '';
   const phone = normPhone($('#newSupPhone').value);
-  if(!name){ showToast('اكتب اسم المشرف'); return; }
-  if(phone === null){ showToast(PHONE_HINT); return; }
-  if(pin && !/^\d{6}$/.test(pin)){ showToast('الرمز ٦ أرقام، أو اتركه فارغًا ليُولَّد تلقائيًا'); return; }
+  if(!name){ showToast('اكتب اسم المشرف'); $('#newSupName').focus(); return; }
+  if(!pin){ showToast('اكتب رمزًا من ٦ أرقام، أو اضغط «توليد»'); $('#newSupPin').focus(); return; }
+  if(!/^\d{6}$/.test(pin)){ showToast('الرمز ٦ أرقام'); $('#newSupPin').focus(); return; }
+  if(!phone){ showToast(phone === null ? PHONE_HINT : 'اكتب رقم جوال المشرف في واتساب'); $('#newSupPhone').focus(); return; }
   if(state.supervisors.some(x => x.name === name) && !confirm('يوجد مشرف بالاسم نفسه. إضافته مرة أخرى؟')) return;
-  if(!pin) pin = randomPin();
   const btn = $('#addSupBtn'); btn.disabled = true;
   try{
     const id = await createSupervisor(ORG, name, pin, shift, phone);
@@ -4869,8 +4875,8 @@ $('#manageList').addEventListener('click', async e => {
 
 // ---------- استيراد المشرفين من Excel ----------
 $('#importTplBtn').addEventListener('click', () => {
-  const ws = XLSX.utils.aoa_to_sheet([['الاسم', 'الرمز (اختياري)', 'الدوام (اختياري)', 'جوال واتساب (اختياري)'], ['محمد أحمد', '', '', '0512345678'], ['خالد سعيد', '', '', '']]);
-  ws['!cols'] = [{ wch:30 }, { wch:16 }, { wch:20 }, { wch:22 }];
+  const ws = XLSX.utils.aoa_to_sheet([['الاسم', 'الرمز (٦ أرقام)', 'جوال واتساب', 'الدوام (اختياري)'], ['محمد أحمد', '482915', '0512345678', ''], ['خالد سعيد', '730264', '0598765432', '']]);
+  ws['!cols'] = [{ wch:30 }, { wch:16 }, { wch:22 }, { wch:20 }];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'المشرفون');
   XLSX.writeFile(wb, 'نموذج-استيراد-المشرفين.xlsx');
 });
@@ -4878,7 +4884,7 @@ $('#importSupBtn').addEventListener('click', () => {
   if(currentRole !== 'admin'){ showToast('هذه الصلاحية لمدير النظام فقط'); return; }
   $('#importSupFile').value = ''; $('#importSupFile').click();
 });
-// يقرأ الصفوف: عمود الاسم إلزامي، والرمز والدوام اختياريان. يتعرّف على العناوين بالعربية أو الإنجليزية.
+// يقرأ الصفوف: الاسم والرمز والجوال مطلوبة، والدوام اختياري. يتعرّف على العناوين بالعربية أو الإنجليزية، وبلا عناوين يفترض الترتيب: الاسم، الرمز، الجوال.
 function parseSupRows(rows){
   rows = rows.filter(r => Array.isArray(r) && r.some(c => String(c ?? '').trim()));
   if(!rows.length) return [];
@@ -4886,7 +4892,7 @@ function parseSupRows(rows){
   const find = keys => head.findIndex(h => keys.some(k => h.includes(k)));
   let ni = find(['اسم', 'name']), pi = find(['رمز', 'pin', 'code']), si = find(['دوام', 'shift']), mi = find(['جوال', 'هاتف', 'واتس', 'phone', 'mobile', 'whatsapp']);
   let body = rows.slice(1);
-  if(ni < 0){ ni = 0; pi = pi < 0 ? 1 : pi; body = rows; }
+  if(ni < 0){ ni = 0; pi = pi < 0 ? 1 : pi; mi = mi < 0 ? 2 : mi; body = rows; }
   const shifts = state.settings.shifts || {};
   const byName = {}; Object.keys(shifts).forEach(id => { byName[shifts[id].name] = id; });
   return body.map(r => ({
@@ -4895,6 +4901,22 @@ function parseSupRows(rows){
     shift:si >= 0 ? (byName[cleanName(r[si])] || '') : '',
     phone:mi >= 0 ? String(r[mi] ?? '').trim() : ''
   })).filter(x => x.name);
+}
+function checkImportRows(rows){
+  const existing = new Set(state.supervisors.map(x => x.name));
+  const seen = new Set();
+  const todo = [], skipped = [], badPin = [], badPhone = [];
+  rows.forEach(r => {
+    if(existing.has(r.name) || seen.has(r.name)){ skipped.push(r.name); return; }
+    seen.add(r.name);
+    // الرمز والجوال مطلوبان: الصف الناقص يُتجاهل ويُذكر للمدير
+    if(!/^\d{6}$/.test(r.pin)){ badPin.push(r.name); return; }
+    const ph = normPhone(r.phone);
+    if(!ph){ badPhone.push(r.name); return; }
+    r.phone = ph;
+    todo.push(r);
+  });
+  return { todo, skipped, badPin, badPhone };
 }
 $('#importSupFile').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0]; if(!f) return;
@@ -4905,25 +4927,17 @@ $('#importSupFile').addEventListener('change', async e => {
     const wb = XLSX.read(await f.arrayBuffer(), { type:'array' });
     rows = parseSupRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header:1, raw:false, defval:'' }));
   }catch(err){ say('err', 'تعذّرت قراءة الملف. استخدم ملف Excel أو CSV فيه عمود للاسم'); return; }
-  const existing = new Set(state.supervisors.map(x => x.name));
-  const seen = new Set();
-  const todo = [], skipped = [], badPin = [], badPhone = [];
-  rows.forEach(r => {
-    if(existing.has(r.name) || seen.has(r.name)){ skipped.push(r.name); return; }
-    seen.add(r.name);
-    if(r.pin && !/^\d{6}$/.test(r.pin)){ badPin.push(r.name); r.pin = ''; }
-    const ph = normPhone(r.phone);
-    if(ph === null){ badPhone.push(r.name); r.phone = ''; } else r.phone = ph;
-    todo.push(r);
-  });
-  if(!todo.length){ say('info', 'لا يوجد مشرفون جدد في الملف' + (skipped.length ? ' (' + skipped.length + ' موجودون مسبقًا)' : '')); return; }
+  const { todo, skipped, badPin, badPhone } = checkImportRows(rows);
+  const missing = () => (badPin.length ? '<br>بلا رمز صحيح من ٦ أرقام، فلم يُضافوا: ' + badPin.slice(0, 20).map(esc).join('، ') + (badPin.length > 20 ? '…' : '') : '') +
+    (badPhone.length ? '<br>بلا رقم جوال صحيح، فلم يُضافوا: ' + badPhone.slice(0, 20).map(esc).join('، ') + (badPhone.length > 20 ? '…' : '') : '');
+  if(!todo.length){ say(badPin.length || badPhone.length ? 'err' : 'info', 'لا يوجد مشرفون جاهزون للإضافة في الملف' + (skipped.length ? ' (' + skipped.length + ' موجودون مسبقًا)' : '') + missing()); return; }
   if(todo.length > 200){ say('err', 'الملف فيه أكثر من ٢٠٠ اسم. قسّمه إلى ملفات أصغر'); return; }
-  if(!confirm('إضافة ' + todo.length + ' مشرف من الملف؟' + (skipped.length ? '\nسيُتجاهل ' + skipped.length + ' اسم موجود مسبقًا.' : ''))) return;
+  if(!confirm('إضافة ' + todo.length + ' مشرف من الملف؟' + (skipped.length ? '\nسيُتجاهل ' + skipped.length + ' اسم موجود مسبقًا.' : '') + (badPin.length + badPhone.length ? '\nولن يُضاف ' + (badPin.length + badPhone.length) + ' لنقص الرمز أو الجوال.' : ''))) return;
   const done = [];
   let stopErr = null;
   for(const r of todo){
     say('info', 'جارٍ الإضافة: ' + (done.length + 1) + ' من ' + todo.length + ' — لا تغلق الصفحة');
-    const pin = r.pin || randomPin();
+    const pin = r.pin;
     try{ const id = await createSupervisor(ORG, r.name, pin, r.shift, r.phone); if(r.phone) supPhones.set(id, r.phone); done.push({ name:r.name, pin, id, wa:true }); }
     catch(err){ console.error(err); stopErr = err; break; }
   }
@@ -4931,8 +4945,7 @@ $('#importSupFile').addEventListener('change', async e => {
   say(stopErr ? 'late' : 'ok', 'أُضيف ' + done.length + ' من ' + todo.length + ' مشرف.' +
     (stopErr ? ' توقف الاستيراد: ' + esc(accErrMsg(stopErr)) + '. أعد رفع الملف نفسه لاحقًا وسيُكمل الباقين.' : '') +
     (skipped.length ? '<br>تجاهلت أسماء موجودة مسبقًا: ' + skipped.slice(0, 20).map(esc).join('، ') + (skipped.length > 20 ? '…' : '') : '') +
-    (badPin.length ? '<br>رموز غير صالحة استُبدلت برموز جديدة: ' + badPin.slice(0, 20).map(esc).join('، ') : '') +
-    (badPhone.length ? '<br>أرقام جوال غير صالحة لم تُحفظ: ' + badPhone.slice(0, 20).map(esc).join('، ') : ''));
+    missing());
   if(done.length) showPins(done, 'رموز المشرفين المستوردين');
 });
 

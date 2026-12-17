@@ -224,6 +224,19 @@ ok(await until(() => M.ev(`state.records[Object.keys(state.records).find(k => k.
 
 // 5) إضافة مشرف بحساب جديد
 M.ev("goTab('manage')");
+// الرمز والجوال مطلوبان
+M.type('#newSupName', 'فهد'); M.type('#newSupPin', ''); M.type('#newSupPhone', '0551234567'); M.click('#addSupBtn');
+await sleep(800);
+ok(M.q('#pinModal').hidden && M.ev('state.supervisors.length') === 3, 'لا يُضاف مشرف بلا رمز');
+M.type('#newSupPin', '246810'); M.type('#newSupPhone', ''); M.click('#addSupBtn');
+await sleep(800);
+ok(M.q('#pinModal').hidden && M.ev('state.supervisors.length') === 3, 'لا يُضاف مشرف بلا رقم جوال');
+M.type('#newSupPhone', '12ab'); M.click('#addSupBtn');
+await sleep(800);
+ok(M.q('#pinModal').hidden && M.ev('state.supervisors.length') === 3, 'لا يُضاف مشرف برقم جوال غير صالح');
+M.type('#newSupPin', ''); M.click('#genPinBtn');
+ok(/^\d{6}$/.test(M.q('#newSupPin').value), 'زر «توليد» يملأ رمزًا من ٦ أرقام');
+ok(await until(() => (M.q('#manageList').textContent || '').includes('بلا جوال'), 8000, 'nophone tag'), 'المشرفون القدامى بلا رقم يظهر لهم «بلا جوال» ولا يُمنعون');
 M.type('#newSupName', 'فهد'); M.type('#newSupPin', '246810'); M.type('#newSupPhone', '055 123 4567'); M.click('#addSupBtn');
 ok(await until(() => !M.q('#pinModal').hidden && M.ev('pmRows.length') === 1 && M.ev('pmRows[0].pin') === '246810', 20000, 'add'), 'إضافة مشرف تُظهر رمزه مرة واحدة');
 { const a = M.q('#pmTable a.wa-btn'); const href = a ? a.getAttribute('href') : '';
@@ -462,6 +475,11 @@ const pr = JSON.parse(parsed);
 ok(pr.length === 2 && pr[0].name === 'نايف' && pr[0].pin === '135792' && pr[0].shift === 'eve01' && pr[1].shift === '', 'قراءة ملف الاستيراد: الاسم والرمز والدوام');
 const pr3 = JSON.parse(M.ev(`JSON.stringify(parseSupRows([['الاسم', 'الرمز (اختياري)', 'الدوام (اختياري)', 'جوال واتساب (اختياري)'], ['نايف', '', '', '0512345678']]))`));
 ok(pr3.length === 1 && pr3[0].phone === '0512345678' && pr3[0].pin === '', 'قالب الاستيراد يقرأ عمود الجوال');
+const ci = JSON.parse(M.ev(`JSON.stringify(checkImportRows(parseSupRows([['الاسم', 'الرمز (٦ أرقام)', 'جوال واتساب', 'الدوام (اختياري)'], ['نايف', '135792', '0512345678', ''], ['ماجد', '', '0512345679', ''], ['بدر', '24680', '0512345670', ''], ['تركي', '112233', '', ''], ['فهد', '111222', '0512345671', '']])))`));
+ok(ci.todo.length === 1 && ci.todo[0].name === 'نايف' && ci.todo[0].phone === '966512345678', 'الاستيراد يقبل الصف المكتمل فقط');
+ok(JSON.stringify(ci.badPin) === JSON.stringify(['ماجد', 'بدر']) && JSON.stringify(ci.badPhone) === JSON.stringify(['تركي']) && JSON.stringify(ci.skipped) === JSON.stringify(['فهد']), 'الاستيراد يذكر من نقصه الرمز أو الجوال، ومن هو موجود مسبقًا');
+const nh = JSON.parse(M.ev(`JSON.stringify(parseSupRows([['سامي', '123456', '0500000001']]))`));
+ok(nh[0].pin === '123456' && nh[0].phone === '0500000001', 'ملف بلا عناوين: الاسم ثم الرمز ثم الجوال');
 const pr2 = JSON.parse(M.ev(`JSON.stringify(parseSupRows([['نايف'], ['ماجد']]))`));
 ok(pr2.length === 2, 'ملف بلا عناوين يُقرأ عموده الأول أسماءً');
 
