@@ -77,13 +77,14 @@
     }
   },
   "typography": {
-    "family": "IBM Plex Sans Arabic",
+    "family": "Tajawal (تجوال)",
     "license": "SIL Open Font License 1.1",
     "weights": {
       "regular": 400,
       "medium": 500,
-      "semibold": 600,
-      "bold": 700
+      "bold": 700,
+      "extrabold": 800,
+      "black": 900
     },
     "use": "كل نصوص المنصة",
     "wordmark": "كلمة «حاضر» في الشعار بخط Markazi Text (SIL OFL 1.1) ومحوّلة إلى أشكال، فلا تحتاج الخط"
