@@ -1,7 +1,11 @@
 // عامل خدمة بسيط: يجعل الموقع قابلًا للتثبيت كتطبيق، ويعرض إشعارات المتصفح.
 // الصفحة تُجلب من الشبكة دائمًا (حتى يصل كل تحديث فورًا)، والنسخة المحفوظة تُستخدم فقط عند انقطاع الإنترنت.
-const CACHE = 'hadeer-shell-v1';
-const SHELL = ['./', 'manifest.webmanifest', 'brand/icon-192.png', 'brand/icon-512.png'];
+const CACHE = 'hadeer-shell-v2';
+const SHELL = ['./', 'manifest.webmanifest', 'brand/favicon.svg', 'brand/icon-192.png', 'brand/icon-512.png',
+  'brand/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2', 'brand/fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2',
+  'brand/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2', 'brand/fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2',
+  'brand/fonts/ibm-plex-sans-arabic-latin-400-normal.woff2', 'brand/fonts/ibm-plex-sans-arabic-latin-500-normal.woff2',
+  'brand/fonts/ibm-plex-sans-arabic-latin-600-normal.woff2', 'brand/fonts/ibm-plex-sans-arabic-latin-700-normal.woff2'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));
 });

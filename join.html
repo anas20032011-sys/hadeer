@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0A1F44">
+<meta name="theme-color" content="#0C2A33">
 <title>حاضر | تحضير المشرفين ومتابعتهم لجهتك</title>
 <meta name="description" content="حاضر منصة لتحضير المشرفين ومتابعتهم بالتقويم الهجري، لكل جمعية أو حلقة مساحة مستقلة. اطلب اشتراكًا لجهتك.">
 <meta property="og:type" content="website">
@@ -13,28 +13,31 @@
 <link rel="icon" type="image/svg+xml" href="brand/favicon.svg">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
 <style>
-@font-face{font-family:'ThmanyahSerif';src:url(brand/fonts/thmanyahserifdisplay-Medium.woff2) format('woff2');font-weight:500;font-display:swap}
-@font-face{font-family:'ThmanyahSerif';src:url(brand/fonts/thmanyahserifdisplay-Bold.woff2) format('woff2');font-weight:700;font-display:swap}
-@font-face{font-family:'ThmanyahSerif';src:url(brand/fonts/thmanyahserifdisplay-Black.woff2) format('woff2');font-weight:900;font-display:swap}
-:root{--g950:#06142E;--g900:#0A1F44;--g800:#0F2A5A;--g700:#163A78;--g600:#00A47C;--g500:#00C897;--g100:#DDF5EF;--g50:#EFFAF7;--ink:#0A1F44;--slate:#55617A;--line:#E0E0E0;--canvas:#F5F7FA;--err:#C0392B}
+@font-face{font-family:'IBM Plex Sans Arabic';src:url(brand/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2) format('woff2');font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'IBM Plex Sans Arabic';src:url(brand/fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2) format('woff2');font-weight:500;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'IBM Plex Sans Arabic';src:url(brand/fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2) format('woff2');font-weight:700;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'IBM Plex Sans Arabic';src:url(brand/fonts/ibm-plex-sans-arabic-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Sans Arabic';src:url(brand/fonts/ibm-plex-sans-arabic-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Sans Arabic';src:url(brand/fonts/ibm-plex-sans-arabic-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{--g950:#06222B;--g900:#0C2A33;--g800:#0B4F61;--g700:#0E7490;--g600:#0E7490;--g500:#1497B3;--g100:#DDF1F6;--g50:#EEF8FB;--amber:#FBBF24;--amber-2:#F59E0B;--ink:#0C2A33;--slate:#4B5D66;--line:#DCE6EA;--canvas:#F2F8FA;--err:#C0392B}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'ThmanyahSerif',system-ui,serif;background:var(--canvas);color:var(--ink);line-height:1.75;font-size:16px}
+body{font-family:'IBM Plex Sans Arabic',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:var(--canvas);color:var(--ink);line-height:1.75;font-size:16px}
 a{color:inherit}
 .wrap{max-width:1040px;margin:0 auto;padding:0 22px;position:relative;z-index:1}
 .ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-header.hero{background:radial-gradient(900px 420px at 100% 0%,rgba(0,200,151,.22),transparent 60%),linear-gradient(150deg,var(--g800),var(--g950));color:#fff;padding:28px 0 80px;position:relative;overflow:hidden}
+header.hero{background:radial-gradient(900px 420px at 100% 0%,rgba(251,191,36,.18),transparent 60%),linear-gradient(150deg,var(--g700),var(--g900) 60%,var(--g950));color:#fff;padding:28px 0 80px;position:relative;overflow:hidden}
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:56px}
 .top img{height:40px;display:block}
 .top a.app{color:#fff;text-decoration:none;font-weight:700;font-size:14px;border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:8px 14px}
 .hero h1{font-size:40px;font-weight:900;line-height:1.35;max-width:720px;margin-bottom:14px}
 .hero p{color:rgba(255,255,255,.85);font-size:18px;max-width:640px;margin-bottom:28px}
-.cta{display:inline-flex;align-items:center;gap:8px;background:var(--g500);color:var(--g950);font-weight:900;font-size:17px;padding:14px 26px;border-radius:14px;text-decoration:none;border:0;cursor:pointer;font-family:inherit}
-.cta:hover{background:#19dcae}
+.cta{display:inline-flex;align-items:center;gap:8px;background:var(--amber);color:var(--g900);font-weight:900;font-size:17px;padding:14px 26px;border-radius:14px;text-decoration:none;border:0;cursor:pointer;font-family:inherit}
+.cta:hover{background:var(--amber-2)}
 main section{padding:56px 0 8px}
 h2{font-size:28px;font-weight:900;margin-bottom:8px}
 .lead{color:var(--slate);margin-bottom:26px;max-width:680px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
-.feat{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 1px 2px rgba(10,31,68,.05)}
+.feat{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 1px 2px rgba(12,42,51,.05)}
 .feat .ib{width:46px;height:46px;border-radius:12px;background:var(--g50);color:var(--g600);display:grid;place-items:center;margin-bottom:12px}
 .feat h3{font-size:17px;font-weight:900;margin-bottom:4px}
 .feat p{color:var(--slate);font-size:15px}
@@ -42,17 +45,17 @@ h2{font-size:28px;font-weight:900;margin-bottom:8px}
 .who span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 18px;font-weight:700}
 .steps{counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
 .steps li{list-style:none;background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;counter-increment:s}
-.steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--g900);color:var(--g500);font-weight:900;margin-bottom:10px}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--g900);color:var(--amber);font-weight:900;margin-bottom:10px}
 .steps b{display:block;font-size:17px}
 .steps span{color:var(--slate);font-size:15px}
-.form-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:0 10px 30px rgba(10,31,68,.08);max-width:720px}
+.form-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:0 10px 30px rgba(12,42,51,.08);max-width:720px}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .fg .full{grid-column:1/-1}
 label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
 label .opt{color:var(--slate);font-weight:500}
 input,select,textarea{width:100%;font:inherit;font-size:16px;border:1px solid #cfd5df;border-radius:12px;padding:11px 14px;background:#fff;color:var(--ink)}
 textarea{min-height:96px;resize:vertical}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g500);box-shadow:0 0 0 4px rgba(0,200,151,.15)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g500);box-shadow:0 0 0 4px rgba(14,116,144,.15)}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .msg{margin-top:14px;padding:12px 16px;border-radius:12px;font-weight:700;display:none}
 .msg.ok{display:block;background:var(--g50);color:var(--g600);border:1px solid var(--g100)}

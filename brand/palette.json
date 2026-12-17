@@ -1,66 +1,69 @@
 {
   "name": "حاضر",
-  "version": "2.0",
+  "version": "3.0",
+  "identity": "ختم",
   "tagline": "جاهزية للإشراف العام",
   "brand": {
-    "navy": "#0A1F44",
-    "teal": "#00C897",
-    "gray": "#E0E0E0",
+    "teal": "#0E7490",
+    "amber": "#FBBF24",
+    "ink": "#0C2A33",
+    "ground": "#F2F8FA",
     "white": "#FFFFFF",
-    "navy-950": "#06142E",
-    "navy-900": "#0A1F44",
-    "navy-800": "#0F2A5A",
-    "navy-700": "#163A78",
-    "teal-600": "#00A47C",
-    "teal-500": "#00C897",
-    "teal-300": "#7FE3CB",
-    "teal-100": "#DDF5EF",
-    "teal-50": "#EFFAF7",
-    "teal-text": "#00795D",
-    "button-top": "#163A78",
-    "button-bottom": "#0A1F44"
+    "ink-950": "#06222B",
+    "teal-800": "#0B4F61",
+    "teal-750": "#0B5F75",
+    "teal-700": "#0E7490",
+    "teal-500": "#1497B3",
+    "teal-300": "#7DD3E4",
+    "teal-100": "#DDF1F6",
+    "teal-50": "#EEF8FB",
+    "amber-600": "#F59E0B",
+    "amber-text": "#B45309",
+    "teal-text": "#0E7490",
+    "button-top": "#0E7490",
+    "button-bottom": "#0B5F75"
   },
   "neutral": {
-    "ink": "#0A1F44",
-    "slate": "#55617A",
-    "slate-2": "#66708A",
-    "line": "#E0E0E0",
-    "canvas": "#F5F7FA",
+    "ink": "#0C2A33",
+    "slate": "#4B5D66",
+    "slate-2": "#5E6F78",
+    "line": "#DCE6EA",
+    "canvas": "#F2F8FA",
     "surface": "#FFFFFF"
   },
   "dark": {
-    "canvas": "#06142E",
-    "surface": "#0C2148",
-    "field": "#081A3A",
-    "line": "#1D3563",
-    "ink": "#E8EEF9",
-    "slate": "#A7B4CE",
-    "slate-2": "#8794B2",
-    "accent-text": "#4FE0BD",
-    "button-top": "#00D3A0",
-    "button-bottom": "#00B88A",
-    "button-ink": "#06142E"
+    "canvas": "#071C22",
+    "surface": "#0D2A33",
+    "field": "#092229",
+    "line": "#1B3D48",
+    "ink": "#E6F1F4",
+    "slate": "#A3B8C0",
+    "slate-2": "#86A0AA",
+    "accent-text": "#5BD0E6",
+    "button-top": "#FBBF24",
+    "button-bottom": "#F59E0B",
+    "button-ink": "#0C2A33"
   },
   "status": {
     "present": {
-      "fill": "#12A87F",
-      "bg": "#DDF5EC",
-      "ink": "#0B7558"
+      "fill": "#16A34A",
+      "bg": "#DCFCE7",
+      "ink": "#166534"
     },
     "absent": {
-      "fill": "#D64545",
-      "bg": "#FCE9E9",
-      "ink": "#B83232"
+      "fill": "#DC2F45",
+      "bg": "#FDE7EA",
+      "ink": "#B4233A"
     },
     "late": {
-      "fill": "#CF8A1F",
-      "bg": "#FBF0DC",
-      "ink": "#8F5C0B"
+      "fill": "#EA6C0A",
+      "bg": "#FFEDD5",
+      "ink": "#9A3412"
     },
     "excused": {
-      "fill": "#66788E",
-      "bg": "#EAEEF3",
-      "ink": "#4F6075"
+      "fill": "#64748B",
+      "bg": "#EDF1F5",
+      "ink": "#475569"
     },
     "permit": {
       "fill": "#3A78B5",
@@ -74,13 +77,15 @@
     }
   },
   "typography": {
-    "family": "Thmanyah Serif Display",
+    "family": "IBM Plex Sans Arabic",
+    "license": "SIL Open Font License 1.1",
     "weights": {
+      "regular": 400,
       "medium": 500,
-      "bold": 700,
-      "black": 900
+      "semibold": 600,
+      "bold": 700
     },
     "use": "كل نصوص المنصة",
-    "note": "كلمة الشعار مرسومة بخط ثمانية وتبقى كما هي"
+    "wordmark": "كلمة «حاضر» في الشعار بخط Markazi Text (SIL OFL 1.1) ومحوّلة إلى أشكال، فلا تحتاج الخط"
   }
 }
