@@ -85,6 +85,15 @@ jobs:
           cd "$RUNNER_TEMP/rules" && npm init -y >/dev/null && npm install --silent --no-audit --no-fund firebase-admin@13.10.0
           node deploy-rules.mjs "$GITHUB_WORKSPACE/firestore.rules" hadeer-attendance
 
+      - name: Remove github.io from Auth authorized domains
+        if: steps.key.outputs.ready == 'true'
+        continue-on-error: true
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: |
+          cp .github/scripts/auth-domains.mjs "$RUNNER_TEMP/rules/"
+          cd "$RUNNER_TEMP/rules" && node auth-domains.mjs hadeer-attendance
+
       - name: Deploy hosting
         if: steps.key.outputs.ready == 'true'
         env:
