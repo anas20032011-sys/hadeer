@@ -291,6 +291,15 @@ service cloud.firestore {
         }
       }
 
+      // أرقام جوالات المشرفين (لإرسال الرمز عبر واتساب): خاصة بمدير الجهة، ومنفصلة عن قائمة المشرفين العامة
+      match /supPhones/{sid} {
+        allow read, delete: if canAdmin(org);
+        allow create, update: if canAdmin(org)
+          && request.resource.data.keys().hasOnly(['p'])
+          && request.resource.data.p is string && request.resource.data.p.matches('^[1-9][0-9]{7,14}$')
+          && existsAfter(/databases/$(database)/documents/orgs/$(org)/sups/$(sid));
+      }
+
       // سجلات الحضور: وثيقة لكل مشرف في كل يوم، معرّفها date_supId
       match /recs/{rid} {
         // المشرف يقرأ سجلاته فقط (المعرّف يبدأ بالتاريخ ثم _ ثم رقم المشرف)
