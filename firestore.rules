@@ -99,7 +99,9 @@ service cloud.firestore {
                 && existsAfter(/databases/$(database)/documents/orgs/$(request.resource.data.org)/members/$(u))));
       allow update: if canAdmin(resource.data.org) && request.resource.data.org == resource.data.org
         && request.resource.data.role in ['admin', 'monitor'];
-      allow delete: if canAdmin(resource.data.org) && u != uid();
+      allow delete: if (canAdmin(resource.data.org) && u != uid())
+        // مالك المنصة يستبدل حساب مدير جهة نسي كلمة مروره (يظهر في سجل الجهة)
+        || (isOwner() && resource.data.role == 'admin');
     }
 
     // دعوة بريد موجود مسبقًا (لا نعرف معرّفه)، يقبلها صاحب البريد عند دخوله
@@ -114,6 +116,27 @@ service cloud.firestore {
       allow delete: if signedIn() && (
         (request.auth.token.email != null && request.auth.token.email.lower() == email)
         || canAdmin(resource.data.org));
+    }
+
+    // ---------- أسماء المستخدمين لحسابات الإدارة ----------
+    // logins/{name}: اسم مستخدم ← بريد داخلي يُستخدم خلف الكواليس لتسجيل الدخول (لا يستقبل رسائل).
+    // تُقرأ بالاسم فقط ولا يمكن سرد الأسماء. ينشئها مدير الجهة لحسابات جهته، ومالك المنصة لمدير الجهة.
+    match /logins/{name} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if name.matches('^[a-z0-9][a-z0-9._-]{2,29}$') && validLogin()
+        && (canAdmin(request.resource.data.org)
+            || (isOwner() && exists(/databases/$(database)/documents/orgs/$(request.resource.data.org))));
+      // إعادة ربط الاسم بحساب جديد عند تعيين كلمة مرور مؤقتة، داخل الجهة نفسها
+      allow update: if validLogin() && request.resource.data.org == resource.data.org
+        && (canAdmin(resource.data.org) || isOwner());
+      allow delete: if signedIn() && canAdmin(resource.data.org);
+      function validLogin() {
+        return request.resource.data.keys().hasOnly(['login', 'org'])
+          && request.resource.data.login is string
+          && request.resource.data.login.matches('^st-[a-z0-9]{8,40}@hadeer-attendance[.]firebaseapp[.]com$')
+          && request.resource.data.org is string && request.resource.data.org.matches('^[a-z0-9-]{1,30}$');
+      }
     }
 
     match /supAccounts/{u} {
@@ -200,12 +223,24 @@ service cloud.firestore {
               && request.auth.token.email != null
               && get(/databases/$(database)/documents/invites/$(request.auth.token.email.lower())).data.org == org
               && get(/databases/$(database)/documents/invites/$(request.auth.token.email.lower())).data.role == request.resource.data.role));
-        allow update: if canAdmin(org) && validMember() && u != uid();
-        allow delete: if canAdmin(org) && u != uid();
+        allow update: if (canAdmin(org) && validMember() && u != uid())
+          // صاحب الحساب يؤكد أنه غيّر كلمة المرور المؤقتة
+          || (u == uid() && isMember(org)
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mustChange'])
+              && request.resource.data.mustChange == false);
+        allow delete: if (canAdmin(org) && u != uid())
+          || (isOwner() && resource.data.role == 'admin');
         function validMember() {
-          return request.resource.data.keys().hasOnly(['role', 'email', 'by'])
-            && request.resource.data.role in ['admin', 'monitor']
-            && request.resource.data.email is string && request.resource.data.email.size() < 200;
+          let d = request.resource.data;
+          return d.keys().hasOnly(['role', 'email', 'by', 'user', 'mustChange'])
+            && d.role in ['admin', 'monitor']
+            && d.email is string && d.email.size() < 200
+            && (!('mustChange' in d) || d.mustChange is bool)
+            // اسم المستخدم يطابق فهرس الأسماء لنفس الحساب ونفس الجهة
+            && (!('user' in d) || (d.user is string
+                && existsAfter(/databases/$(database)/documents/logins/$(d.user))
+                && getAfter(/databases/$(database)/documents/logins/$(d.user)).data.login == d.email
+                && getAfter(/databases/$(database)/documents/logins/$(d.user)).data.org == org));
         }
       }
 
@@ -350,9 +385,11 @@ service cloud.firestore {
         allow read: if canRead(org);
         allow create: if request.resource.data.keys().hasOnly(['ts', 'by', 'kind', 'text'])
           && request.resource.data.ts == request.time
-          && request.auth.token.email != null && request.resource.data.by == request.auth.token.email
+          && ((request.auth.token.email != null && request.resource.data.by == request.auth.token.email)
+              // حساب الإدارة باسم مستخدم يوقّع باسمه
+              || (isMember(org) && request.resource.data.by == get(memberPath(org)).data.get('user', null)))
           && safeText(request.resource.data.text, 300)
-          && ((canWrite(org) && request.resource.data.kind in ['rec', 'sup', 'settings', 'auto', 'req'])
+          && ((canWrite(org) && request.resource.data.kind in ['rec', 'sup', 'settings', 'auto', 'req', 'acct'])
               // ما يفعله مالك المنصة في حسابات الجهة يظهر لإدارتها في سجل التعديلات (يكتبه ولا يقرؤه)
               || (isOwner() && request.resource.data.kind == 'owner'));
         allow update, delete: if false;
