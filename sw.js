@@ -1,5 +1,9 @@
 // عامل خدمة بسيط: يجعل الموقع قابلًا للتثبيت كتطبيق، ويعرض إشعارات المتصفح.
 // الصفحة تُجلب من الشبكة دائمًا (حتى يصل كل تحديث فورًا)، والنسخة المحفوظة تُستخدم فقط عند انقطاع الإنترنت.
+// على النسخة القديمة في GitHub Pages: امسح المحفوظ وألغِ تسجيل عامل الخدمة، فالموقع الرسمي على Firebase.
+if(/\.github\.io$/i.test(self.location.hostname)){
+  self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).then(() => self.registration.unregister())));
+}
 const CACHE = 'hadeer-shell-v3';
 const SHELL = ['./', 'manifest.webmanifest', 'brand/favicon.svg', 'brand/icon-192.png', 'brand/icon-512.png',
   'brand/fonts/tajawal-arabic-400-normal.woff2', 'brand/fonts/tajawal-arabic-500-normal.woff2',
